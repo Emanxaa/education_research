@@ -1,0 +1,11 @@
+"outcome","model","engine","n","n_clusters","converged","tau2","tau","icc","mor","ll","aic","bic","pcv_pct"
+"ict_literacy","M0_Null","mgcv::gam(bs='re')",14063,27,TRUE,0.1992,0.44632,0.05709,1.5307,-9405.48,18862.98,19059.38,0
+"ict_literacy","M1_Student_School","mgcv::gam(bs='re')",14063,27,TRUE,0.20388,0.45153,0.05836,1.5383,-9156.14,18378.26,18627.39,-2.35
+"ict_literacy","M2_Device_SES","mgcv::gam(bs='re')",14063,27,TRUE,0.16005,0.40006,0.04639,1.4646,-8631.3,17353.85,17698.39,19.65
+"ict_literacy","M3_Context_Wave","mgcv::gam(bs='re')",14063,27,TRUE,0.14738,0.38389,0.04288,1.4422,-8564.22,17223.58,17582.8,26.01
+"ict_literacy","M4_Interactions","mgcv::gam(bs='re')",14063,27,TRUE,0.14762,0.38422,0.04295,1.4427,-8562.07,17225.29,17607.16,25.89
+"online_learning","M0_Null","mgcv::gam(bs='re')",14063,27,TRUE,0.08438,0.29048,0.02501,1.3193,-9592.09,19233.86,19421.42,0
+"online_learning","M1_Student_School","mgcv::gam(bs='re')",14063,27,TRUE,0.08111,0.28481,0.02406,1.3122,-9573.18,19209.85,19449.56,3.88
+"online_learning","M2_Device_SES","mgcv::gam(bs='re')",14063,27,TRUE,0.07365,0.27139,0.0219,1.2955,-9165.4,18419.62,18754.94,12.72
+"online_learning","M3_Context_Wave","mgcv::gam(bs='re')",14063,27,TRUE,0.06127,0.24753,0.01828,1.2663,-8452.55,16996.68,17342.42,27.39
+"online_learning","M4_Interactions","mgcv::gam(bs='re')",14063,27,TRUE,0.06198,0.24896,0.01849,1.268,-8445.82,16989.25,17357.84,26.55

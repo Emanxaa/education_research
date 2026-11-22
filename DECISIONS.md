@@ -1,0 +1,46 @@
+# Decisions Log — `J2-T1`
+
+Catatan keputusan metodologis, arsitektur data, dan tata kelola repositori.
+
+---
+
+## [2026-11-17] ADR-001: Pemisahan Track A (`2020–2023`) dan Track B (`2022–2023`)
+- **Konteks:** Variabel `R812` (*ICT literacy / belajar TIK*) dan `R611` (*school_sector*: Negeri vs Swasta) baru diperkenalkan BPS mulai SUSENAS Maret `2022`, sedangkan *online learning* tersedia di seluruh `2020–2023`.
+- **Keputusan:** Mempertahankan dua flag inklusi eksplisit di `fact_secondary_students`: `in_track_a_formal = 1` (`2020–2023`, $N = 28,556$) untuk dinamika pandemi-ke-pascapandemi *online learning*, dan `in_track_b_formal = 1` (`2022–2023`, $N = 14,063$) untuk analisis paralel `online_learning` & `ict_literacy` serta efek sektor sekolah.
+- **Konsekuensi:** Kedua outcome dimodelkan konsisten tanpa mengorbankan rentang waktu 4 tahun maupun kedalaman variabel pasca-pandemi.
+
+## [2026-11-17] ADR-002: Pemilihan Model 2-Level (`Siswa -> 27 Kab/Kota`) dibanding 3-Level (`RT`)
+- **Konteks:** Hasil audit terhadap `fact_secondary_students` menunjukkan **`90.20%`** rumah tangga sampel hanya memiliki `1` siswa menengah (hanya `9.80%` memiliki $\ge 2$ siswa).
+- **Keputusan:** Menjadikan **2-level (`Siswa` dalam `27` `kode_bps`) dengan efek gelombang & cluster-robust SE di tingkat `psu_wi1`** sebagai spesifikasi utama daripada memaksakan random intercept RT 3-level yang rawan *singular fit*.
+- **Konsekuensi:** Stabilitas konvergensi GLMM terjamin dengan ukuran klaster Kab/Kota `min = 585`, `median = 995`, `max = 1,512`.
+
+## [2026-11-17] ADR-003: Pembobotan Survei Kompleks (`weind_norm_kab` + Sensitivitas P99)
+- **Konteks:** Rasio $\max/\min(\text{weind})$ mencapai `1,006.9–2,693.5` dan $\text{DEFF}_{\text{Kish}} = 1.660$ ($N_{\text{eff}} = 17,199.2$).
+- **Keputusan:** Menyediakan `weind_norm_kab` (**Carle 2009 Method A**), `weind_norm_wave`, `weind` asli (untuk `survey::svyglm`), dan `weind_trim_norm_wave` (*winsorized P99*) untuk perbandingan sensitivitas wajib.
+
+## [2026-11-17] ADR-004: Crosswalk Kuesioner Kritis (`R811_B` vs `R811_H`, KIP/PIP `2022`, `STRATA` `2023`)
+- **Keputusan:** Mengunci `YEAR_SCHEMA_MAP` di `build_master_db.py`:
+  1. `online_learning`: `R811_B == 'B'` (`2020–2021`) $\rightarrow$ `R811_H == 'H'` (`2022–2023`).
+  2. `2022`: `R615` adalah subsidi kuota internet, sehingga `KIP = R616`, `PIP = R617` (`2023`: `KIP = R615`, `PIP = R616`).
+  3. `STRATA` `2023` direkonstruksi eksak `1:1` dari `int(R102) * 10 + int(R105)` (`47` strata).
+
+## [2026-11-17] ADR-005: Proteksi Mikrodata pada Repositori Publik `Emanxaa/education_research`
+- **Keputusan:** Mikrodata tingkat siswa/RT (`data/*.sqlite`, `data/fact_*.csv*`) serta `.env` diabaikan via `.gitignore` dan hanya disimpan lokal, sedangkan kode ETL, `config/master_wilayah.json`, `CODEBOOK.csv`, `agg_kabkota_wave_summary.csv`, `qa_audit_report.md`, dan panduan tunggal `data/README.md` dipublikasikan ke GitHub.
+
+## [2026-11-21] ADR-006: Migrasi Fokus Pengembangan ke `D:\IPB\ARTS\research_1`
+- **Keputusan:** Mengalihkan ruang kerja aktif pengembangan riset `J2-T1` ke `D:\IPB\ARTS\research_1` (terhubung ke remote `origin Emanxaa/education_research`, dengan salinan cadangan awal tetap dipertahankan aman di `d:\IPB\aiels\experiments\j2_t1_digital_learning_divide`), lengkap dengan arsitektur agen Antigravity (`AGENTS.md` + `6` skill `.agents/skills/`).
+
+## [2026-11-21] ADR-007: Penguatan QA Gate Fase 1 (`16/16 PASS`) & Auto-Sync Metadata
+- **Keputusan:** Menambahkan pemeriksaan eksplisit konservasi populasi (`KOR IND FWT == KP WEIND`), *lossless* 1:1 *household join*, bijeksi `STRATA`/`PSU`, stabilitas `weind_norm_kab`/`weind_trim_norm_wave`, pemeriksaan KIP/PIP di ke-4 tahun, serta regenerasi otomatis `checksums_sha256.txt` dan `manifest.json` di akhir `build_master_db.py` (menghapus dead code `prev_attending_col` dan `write_data_dictionary`).
+
+## [2026-11-21] ADR-008: Desain Survei Kompleks pada EDA Python (`phases/fase_02_eda/python/survey_utils.py`)
+- **Keputusan:** Menggunakan estimator *Taylor-linearized ultimate-cluster variance* (`strata_code`, `psu_wi1`, `weind`, `lonely.psu="adjust"`) yang terverifikasi identik 5 desimal terhadap `R survey::svydesign` untuk seluruh 95% CI dan uji Wald pada notebook EDA Python (`phases/fase_02_eda/python/01_eda_survey_weighted.ipynb`).
+
+## [2026-11-22] ADR-009: Arsitektur 5 Fase Side-by-Side (`Python ↔ R`) & Kompatibilitas Wrapper Root
+- **Keputusan:** Menata ulang seluruh alur kerja penelitian ke `phases/fase_01..fase_05` dengan subdirektori terpisah `python/` dan `r/` berdampingan pada tiap fase plus `phases/README.md`, sembari mempertahankan wrapper tipis [`build_master_db.py`](build_master_db.py) & [`verify_master_db.py`](verify_master_db.py) di root agar perintah CLI publik GitHub tetap kompatibel.
+
+## [2026-11-22] ADR-010: Standardisasi Engine Multilevel Tahan-Kebijakan-DLL Windows (`AGHQ-15` & `mgcv::gam`)
+- **Konteks:** Kebijakan *Application Control* Windows memblokir DLL `lme4`/`glmmTMB`/`WeMix`/`pROC` di R dan modul Cython statespace `statsmodels.api` / `pyarrow` di Python, sementara kuadratur Gauss-Hermite non-adaptif 21 titik mengalami *grid-aliasing* pada klaster besar ketika $\tau \approx 0.37$ (`Track B ict_literacy`, menggeser SE Level-2 `KOTA` dari `0.163` ke `0.077`).
+- **Keputusan:**
+  1. Python GLMM mengadopsi **15-point Adaptive Gauss-Hermite Quadrature (`AGHQ-15`, Pinheiro & Bates 1995)** dengan gradien analitik + bobot Carle (`weind_norm_kab`), yang pulih penuh ke `SE(KOTA) = 0.157` dan cocok dengan R hingga `ΔPCV` finite-cluster ML vs REML.
+  2. R memakai **`mgcv::gam(..., s(kode_bps, bs="re"), method="REML")`** dengan fallback otomatis ke `lme4::glmer` jika tersedia, dipasangkan dengan **`survey::svyglm`** (paritas `max |Δβ| = 0.00000` terhadap `ClusterGLM_WEIND` Python) serta Mann-Whitney Rank-Sum ROC-AUC tanpa ketergantungan `pROC.dll`.

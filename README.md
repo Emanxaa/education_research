@@ -10,15 +10,16 @@ Repositori penelitian mandiri (*standalone*) dan pipeline rekayasa data untuk na
 
 | Jalur | Deskripsi |
 | :--- | :--- |
+| **[`phases/README.md`](phases/README.md)** | **Alur Riset 5 Fase (`Python ↔ R` Side-by-Side):** Pemetaan lengkap skrip paralel `python/` & `r/` untuk Fase 1 (ETL) hingga Fase 5 (Audit Naskah). |
 | **[`data/README.md`](data/README.md)** | **Panduan Navigasi Utama:** Kamus istilah, arsitektur relasional 6 tabel, definisi operasional & rumus lengkap (`96` kolom), aturan *crosswalk* `2020–2023`, dan quickstart SQL/Python/R. |
 | [`data/CODEBOOK.csv`](data/CODEBOOK.csv) | Kamus skema kolom *machine-readable* (`96` entri pada `6` tabel). |
 | [`data/agg_kabkota_wave_summary.csv`](data/agg_kabkota_wave_summary.csv) | Tabel agregat makro `27` Kab/Kota $\times$ `4` gelombang (`108` baris; persentase terboboti & Kish $N_{\text{eff}}$). |
-| [`data/qa_audit_report.md`](data/qa_audit_report.md) | Laporan otomatis 13 uji kualitas data (`13/13 PASS`). |
+| [`data/qa_audit_report.md`](data/qa_audit_report.md) | Laporan otomatis 16 uji kualitas data (`16/16 PASS`). |
 | [`data/manifest.json`](data/manifest.json) & [`data/checksums_sha256.txt`](data/checksums_sha256.txt) | Metadata standar FAIR & daftar *hash* `SHA-256` seluruh artefak `data/`. |
-| [`data/examples/`](data/examples/quickstart_explore.py) | Skrip contoh [`quickstart_explore.py`](data/examples/quickstart_explore.py) & [`quickstart_multilevel.R`](data/examples/quickstart_multilevel.R) (`survey::svydesign` + `lme4::glmer`). |
+| [`data/examples/`](data/examples/quickstart_explore.py) | Skrip contoh [`quickstart_explore.py`](data/examples/quickstart_explore.py) & [`quickstart_multilevel.R`](data/examples/quickstart_multilevel.R) (`survey::svydesign` + `mgcv`/`lme4`). |
 | [`config/master_wilayah.json`](config/master_wilayah.json) | Referensi baku kode BPS & Kemendagri untuk 27 Kabupaten/Kota Jawa Barat. |
-| [`build_master_db.py`](build_master_db.py) | Skrip ETL *lazy-loading* (*column-projected*) dari mikrodata mentah SUSENAS `2020–2023` + validasi kontrak Pydantic v2 (`--susenas-root` / `.env`). |
-| [`verify_master_db.py`](verify_master_db.py) | Suite verifikasi independen pasca-build (paritas SQLite vs CSV, integritas FK, ringkasan Track A & B). |
+| [`build_master_db.py`](build_master_db.py) | Wrapper CLI root ke [`phases/fase_01_data_engineering/python/01_build_master_db.py`](phases/fase_01_data_engineering/python/01_build_master_db.py) (+ padanan R di [`phases/fase_01_data_engineering/r/01_build_master_db.R`](phases/fase_01_data_engineering/r/01_build_master_db.R)). |
+| [`verify_master_db.py`](verify_master_db.py) | Wrapper CLI root ke [`phases/fase_01_data_engineering/python/02_verify_master_db.py`](phases/fase_01_data_engineering/python/02_verify_master_db.py) (+ padanan R di [`phases/fase_01_data_engineering/r/02_verify_master_db.R`](phases/fase_01_data_engineering/r/02_verify_master_db.R)). |
 | [`requirements.txt`](requirements.txt) & [`.env.example`](.env.example) | Daftar dependensi Python & templat konfigurasi jalur data lokal (*portabel*). |
 | [`LICENSE`](LICENSE) | Lisensi MIT untuk kode/dokumen + catatan hak guna mikrodata BPS RI. |
 

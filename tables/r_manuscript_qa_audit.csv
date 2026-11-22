@@ -1,0 +1,6 @@
+"check_id","status","detail"
+"QA1_Empirical_Artifacts","PASS","All 14 Phase 2-4 Python & R outputs exist."
+"QA2_Model_Convergence","PASS","All models across 4 fit tables converged."
+"QA3_Py_vs_R_SurveyGLM_Parity","PASS","Matched 25 terms on M3 SurveyGLM; max |delta beta|=0.000000, max |delta OR|=0.000000"
+"QA4_Collinearity_VIF_Below_5","PASS","Max main-effect VIF (M1-M3)=2.634, max GVIF adj (M1-M4)=2.123 (threshold < 5.0)."
+"QA5_Manuscript_Draft_Presence","PENDING","No markdown draft files in manuscript/ yet. Pre-flight empirical checks complete; ready for Phase 5 prose drafting."

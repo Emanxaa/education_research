@@ -1,0 +1,31 @@
+track,outcome,tahun,contrast,pct_high,pct_low,diff_pp,se_diff_pp,ci_low_pp,ci_high_pp,z_stat,p_value
+Track A,online_learning,2020,Urban vs Rural,57.58,48.02,9.56,2.009,5.63,13.5,4.761,1.928761383052091e-06
+Track A,online_learning,2020,SES Q5 vs Q1,69.93,41.7,28.23,2.642,23.05,33.41,10.684,0.0
+Track A,online_learning,2020,PC/Laptop vs HP Only,72.07,49.93,22.14,1.747,18.72,25.56,12.673,0.0
+Track A,online_learning,2020,Female vs Male,58.03,53.02,5.01,1.487,2.1,7.92,3.371,0.0007492908472197524
+Track A,online_learning,2021,Urban vs Rural,82.14,76.84,5.3,1.52,2.32,8.28,3.487,0.0004882935016294887
+Track A,online_learning,2021,SES Q5 vs Q1,87.44,73.4,14.04,2.115,9.89,18.19,6.637,3.195332887173663e-11
+Track A,online_learning,2021,PC/Laptop vs HP Only,90.17,81.05,9.12,1.256,6.66,11.58,7.258,3.9168668308775523e-13
+Track A,online_learning,2021,Female vs Male,81.54,80.57,0.96,1.154,-1.3,3.22,0.832,0.4053212378671547
+Track A,online_learning,2022,Urban vs Rural,68.75,55.01,13.74,2.002,9.82,17.66,6.862,6.795231044520733e-12
+Track A,online_learning,2022,SES Q5 vs Q1,76.85,58.12,18.73,2.721,13.4,24.06,6.883,5.842437644787424e-12
+Track A,online_learning,2022,PC/Laptop vs HP Only,75.64,64.73,10.9,1.688,7.59,14.21,6.46,1.0439937803141675e-10
+Track A,online_learning,2022,Female vs Male,67.25,64.84,2.41,1.442,-0.42,5.24,1.672,0.09449416911238928
+Track A,online_learning,2023,Urban vs Rural,35.71,30.7,5.01,1.993,1.11,8.92,2.515,0.01188898242441172
+Track A,online_learning,2023,SES Q5 vs Q1,42.08,28.69,13.39,2.82,7.86,18.92,4.749,2.0405304905768418e-06
+Track A,online_learning,2023,PC/Laptop vs HP Only,43.2,33.21,9.99,2.083,5.91,14.07,4.796,1.6186153002362147e-06
+Track A,online_learning,2023,Female vs Male,36.43,33.21,3.23,1.561,0.17,6.28,2.067,0.03874907724891141
+Track B,ict_literacy,2022,Urban vs Rural,52.83,47.81,5.02,2.114,0.88,9.16,2.374,0.017581243489367626
+Track B,ict_literacy,2022,SES Q5 vs Q1,62.0,43.42,18.58,3.015,12.67,24.49,6.162,7.180416261576283e-10
+Track B,ict_literacy,2022,PC/Laptop vs HP Only,74.24,44.18,30.06,1.868,26.4,33.72,16.096,0.0
+Track B,ict_literacy,2022,Female vs Male,53.27,50.42,2.85,1.567,-0.22,5.92,1.819,0.06894128931817756
+Track B,ict_literacy,2022,Swasta vs Negeri,54.79,49.82,4.98,1.781,1.49,8.47,2.796,0.005178280958858528
+Track B,ict_literacy,2022,SMK vs SMP,66.1,42.55,23.55,2.175,19.29,27.81,10.83,0.0
+Track B,ict_literacy,2022,SMA vs SMP,60.87,42.55,18.32,1.711,14.97,21.67,10.706,0.0
+Track B,ict_literacy,2023,Urban vs Rural,43.98,36.82,7.17,2.245,2.77,11.57,3.194,0.0014048100246344397
+Track B,ict_literacy,2023,SES Q5 vs Q1,57.06,30.19,26.87,2.907,21.18,32.57,9.245,0.0
+Track B,ict_literacy,2023,PC/Laptop vs HP Only,67.08,33.65,33.43,2.082,29.35,37.51,16.055,0.0
+Track B,ict_literacy,2023,Female vs Male,44.71,40.7,4.01,1.594,0.88,7.13,2.513,0.011959378477447213
+Track B,ict_literacy,2023,Swasta vs Negeri,44.1,41.76,2.33,1.898,-1.39,6.05,1.23,0.21873142651586397
+Track B,ict_literacy,2023,SMK vs SMP,48.77,35.8,12.97,2.438,8.19,17.75,5.32,1.0404774264394234e-07
+Track B,ict_literacy,2023,SMA vs SMP,51.87,35.8,16.07,1.786,12.57,19.57,9.0,0.0

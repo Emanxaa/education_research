@@ -1,6 +1,6 @@
 # Laporan Audit Kualitas Data & Kesiapan Pemodelan (`J2-T1`)
 
-- **Waktu Eksekusi Pipeline:** `11.44` detik
+- **Waktu Eksekusi Pipeline:** `15.50` detik
 - **Total Sampel Rumah Tangga (`fact_household_context`):** `102,538` RT (`2020–2023`)
 - **Total Siswa Menengah Semua Jalur (`fact_secondary_students`):** `29,802` siswa
 - **Total Siswa Menengah Formal (`in_track_a_formal = 1`):** `28,556` siswa (`SMP/MTs/SMA/MA/SMK/MAK`)
@@ -12,12 +12,15 @@
 | Tier 1 | SC-3 | Pydantic StudentRecordContract (2000 sample) | **PASS** | `errors=0` | `0 errors` |
 | Tier 1 | SC-1 | Pydantic WilayahWaveContract (108 cells) | **PASS** | `errors=0` | `0 errors` |
 | Tier 2 | SC-1 | Unique primary keys (student_uid & hh_uid) | **PASS** | `stu_uniq=True, hh_uniq=True` | `Both True` |
+| Tier 2 | SC-1 | Lossless 1:1 household join (KOR RT + KP 4.3 + KRT) | **PASS** | `all_waves=True` | `All True` |
 | Tier 2 | SC-1 | Zero orphan students vs household context | **PASS** | `orphans=0` | `0` |
 | Tier 2 | SC-1 | Full 27 Kab/Kota x 4 Waves coverage | **PASS** | `cells=108` | `108` |
-| Tier 2 | SC-2 | Positive weights & KAPITA, mean(weind_norm_wave)==1 | **PASS** | `min_w=1.31, max_dev=2.22e-16` | `>0 and dev<1e-6` |
+| Tier 2 | SC-2 | Positive weights & KAPITA, wave/kab/trim norm means == 1 | **PASS** | `min_w=1.31, max_dev=2.22e-16` | `>0 and dev<1e-6` |
+| Tier 2 | SC-2 | Population weight parity (KOR IND FWT == KP WEIND) | **PASS** | `max_diff=0.024 jiwa` | `<1.0 jiwa` |
+| Tier 3 | SC-3 | Bijective STRATA<->(R102,R105) & PSU<->WI1 mapping | **PASS** | `strata_ok=True, psu_ok=True` | `Both True` |
 | Tier 3 | SC-3 | R812 ICT Literacy strictly 2022-2023 only | **PASS** | `20-21_null=True, 22-23_ok=True` | `Both True` |
 | Tier 3 | SC-3 | KRT Education harmonization 0 Unknown | **PASS** | `unknown=0` | `0` |
-| Tier 3 | SC-3 | KIP/PIP 2022 crosswalk plausibility | **PASS** | `2022 PIP=0.147, KIP=0.176` | `Between 0.05 and 0.25` |
+| Tier 3 | SC-3 | KIP/PIP 2020-2023 crosswalk plausibility | **PASS** | `2022 PIP=0.147, KIP=0.176, all_ok=True` | `0.05..0.25 all waves` |
 | Tier 3 | SC-5 | Pandemic inverted-U trajectory (2021 peak) | **PASS** | `2020=55.5%, 2021=81.0%, 2022=66.0%, 2023=34.8%` | `2021 > 2020 & 2023` |
 | Tier 3 | SC-5 | Digital divide direction (Urban>Rural & Q5>Q1) | **PASS** | `Urb=60.7% vs Rur=53.1%; Q5=68.8% vs Q1=50.7%` | `Urb>Rur and Q5>Q1` |
 | Tier 4 | SC-4 | Kab/Kota cluster size >= 200 across 4 waves | **PASS** | `min_kab_n=585, median=995, max=1512` | `>=200` |

@@ -1,5 +1,12 @@
 numpy>=2.0.0
 pandas>=2.2.0
 pydantic>=2.0.0
-# Optional for Parquet export (build_master_db.py automatically falls back to SQLite + CSV/CSV.GZ if unavailable):
+scipy>=1.11.0
+statsmodels>=0.14.0
+matplotlib>=3.8.0
+seaborn>=0.13.0
+ipykernel>=6.29.0
+nbformat>=5.10.0
+nbclient>=0.10.0
+# Optional for Parquet export (if OS policy allows _parquet.pyd DLL):
 # pyarrow>=15.0.0

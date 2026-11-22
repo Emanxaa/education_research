@@ -16,10 +16,11 @@ data/fact_*.csv
 data/fact_*.csv.gz
 data/raw/
 
-# Secrets, OS, & Editor files
+# Secrets, Local Agent IDE State, OS, & Editor files
 .env
 .env.*
 !.env.example
+.gemini/
 *.log
 .DS_Store
 Thumbs.db
