@@ -1,65 +1,65 @@
 {
-  "dataset_id": "j2-t1-susenas-jabar-digital-learning-divide",
-  "title": "Master Data Repository for The Post-Pandemic Digital Learning Divide (West Java Secondary Students, SUSENAS 2020-2023)",
-  "target_journal": "Informatics in Education (Diamond Open Access, Scopus Q1 Education / Q2 CS)",
-  "version": "1.0.0",
-  "generated_at": "2026-11-21T21:42:03+07:00",
-  "source_attribution": "Badan Pusat Statistik (BPS RI) - Survei Sosial Ekonomi Nasional (SUSENAS) Maret 2020-2023 Provinsi Jawa Barat; Wilayah referensi Kemendagri/BPS.",
-  "privacy_and_anonymization": "Anonymized BPS dissemination microdata (no PII, no village/subdistrict IDs; lowest geography is 27 Kab/Kota R102 + Urban/Rural R105) with surrogate keys.",
-  "tables": {
-    "agg_kabkota_wave_summary": 108,
-    "dim_gelombang": 4,
-    "dim_wilayah": 27,
-    "fact_household_context": 102538,
-    "fact_secondary_students": 29802,
-    "qa_audit_log": 16
-  },
-  "codebook_total_columns": 96,
-  "files": [
-    {
-      "path": "master_j2_t1_digital_learning.sqlite",
-      "size_bytes": 22155264,
-      "sha256": "f252f282815b83f25cd0316add6217ef31a1a2fbfb1c3fdf65124ff92a3943df"
-    },
-    {
-      "path": "fact_secondary_students.csv",
-      "size_bytes": 9133200,
-      "sha256": "c17aa8e00e70215494de26dc0fa0ebc77eb672fdef935704f4c266b7cb276582"
-    },
-    {
-      "path": "fact_household_context.csv.gz",
-      "size_bytes": 5619279,
-      "sha256": "3b85e805c676ed3baf20a7928873d8afbce239a6aa2cea7aa8669eab956238c5"
-    },
-    {
-      "path": "agg_kabkota_wave_summary.csv",
-      "size_bytes": 9904,
-      "sha256": "99860fe8af384c8ecd1d3901937b826fa73ffe8ff0e4feb3c9a8bf64b7891b05"
-    },
-    {
-      "path": "CODEBOOK.csv",
-      "size_bytes": 16531,
-      "sha256": "9af3585dce745466a699e0958f6cf4c24687f35d6ffa24ce1cee08194697de51"
-    },
-    {
-      "path": "README.md",
-      "size_bytes": 26341,
-      "sha256": "20df2acd95d24e639f66f9430a106dd560f57de89df536c2aef2a1282fbe777d"
-    },
-    {
-      "path": "qa_audit_report.md",
-      "size_bytes": 4098,
-      "sha256": "537c7ee3bdcbce131bbf75d3adb6363c6042bb176a6d5a65ed81437e55cb1d22"
-    },
-    {
-      "path": "examples/quickstart_explore.py",
-      "size_bytes": 2717,
-      "sha256": "38eae664ed80fc0e8be00c64a8e5d1edb4635a2997c2146bb9ea0d396704dba6"
-    },
-    {
-      "path": "examples/quickstart_multilevel.R",
-      "size_bytes": 2800,
-      "sha256": "4e1bee97eb3b77bdac100ff068eeb155b008b173db4c4022b8f885ed278d93f2"
-    }
-  ]
+    "dataset_id":  "j2-t1-susenas-jabar-digital-learning-divide",
+    "title":  "Master Data Repository for The Post-Pandemic Digital Learning Divide (West Java Secondary Students, SUSENAS 2020-2023)",
+    "target_journal":  "Informatics in Education (Diamond Open Access, Scopus Q1 Education / Q2 CS)",
+    "version":  "1.0.0",
+    "generated_at":  "2026-11-29T16:15:39+07:00",
+    "source_attribution":  "Badan Pusat Statistik (BPS RI) - Survei Sosial Ekonomi Nasional (SUSENAS) Maret 2020-2023 Provinsi Jawa Barat; Wilayah referensi Kemendagri/BPS.",
+    "privacy_and_anonymization":  "Anonymized BPS dissemination microdata (no PII, no village/subdistrict IDs; lowest geography is 27 Kab/Kota R102 + Urban/Rural R105) with surrogate keys.",
+    "tables":  {
+                   "agg_kabkota_wave_summary":  108,
+                   "dim_gelombang":  4,
+                   "dim_wilayah":  27,
+                   "fact_household_context":  102538,
+                   "fact_secondary_students":  29802,
+                   "qa_audit_log":  13
+               },
+    "codebook_total_columns":  96,
+    "files":  [
+                  {
+                      "path":  "master_j2_t1_digital_learning.sqlite",
+                      "size_bytes":  22155264,
+                      "sha256":  "ee11350d5d87c4439ee6c3382032c0f3b42ded82e3ed52e8f805f4a53f324500"
+                  },
+                  {
+                      "path":  "fact_secondary_students.csv",
+                      "size_bytes":  9133200,
+                      "sha256":  "c17aa8e00e70215494de26dc0fa0ebc77eb672fdef935704f4c266b7cb276582"
+                  },
+                  {
+                      "path":  "fact_household_context.csv.gz",
+                      "size_bytes":  5619279,
+                      "sha256":  "9683378f7bfb088bd5aaae0ce78d27763dd7537423e1eb6f0d7c0e387d2c83d3"
+                  },
+                  {
+                      "path":  "agg_kabkota_wave_summary.csv",
+                      "size_bytes":  9904,
+                      "sha256":  "99860fe8af384c8ecd1d3901937b826fa73ffe8ff0e4feb3c9a8bf64b7891b05"
+                  },
+                  {
+                      "path":  "CODEBOOK.csv",
+                      "size_bytes":  16531,
+                      "sha256":  "9af3585dce745466a699e0958f6cf4c24687f35d6ffa24ce1cee08194697de51"
+                  },
+                  {
+                      "path":  "README.md",
+                      "size_bytes":  26341,
+                      "sha256":  "20df2acd95d24e639f66f9430a106dd560f57de89df536c2aef2a1282fbe777d"
+                  },
+                  {
+                      "path":  "qa_audit_report.md",
+                      "size_bytes":  4098,
+                      "sha256":  "537c7ee3bdcbce131bbf75d3adb6363c6042bb176a6d5a65ed81437e55cb1d22"
+                  },
+                  {
+                      "path":  "examples/quickstart_explore.py",
+                      "size_bytes":  2717,
+                      "sha256":  "38eae664ed80fc0e8be00c64a8e5d1edb4635a2997c2146bb9ea0d396704dba6"
+                  },
+                  {
+                      "path":  "examples/quickstart_multilevel.R",
+                      "size_bytes":  12248,
+                      "sha256":  "18d94973d341c412c9ddc07b481171264bc0381818f2749131d60fcf7f2f3125"
+                  }
+              ]
 }

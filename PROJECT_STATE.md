@@ -1,8 +1,8 @@
 # Project State — `J2-T1` (`education_research`)
 
-**Terakhir Diperbarui:** `2026-11-22`  
-**Direktori Aktif:** `D:\IPB\ARTS\research_1`  
-**Repositori GitHub:** https://github.com/Emanxaa/education_research (`branch: main`, base commit `52b2900` + arsitektur 5 Fase Python & R lokal belum di-commit)  
+**Terakhir Diperbarui:** `2026-11-29`  
+**Direktori Aktif:** `education_research` (tersinkronisasi dengan paket data lokal `../data_penelitian_1`)  
+**Repositori GitHub:** https://github.com/Emanxaa/education_research (`branch: main`, base commit `1853ab7`)  
 **Target Jurnal:** *Informatics in Education* (*Scopus Q1 Education / Q2 CS, Diamond Open Access Rp 0*)
 
 ---
@@ -22,4 +22,4 @@
 ## Ringkasan Lingkungan & Integritas Lokal
 - **Python (`.venv`):** `python 3.12` via `uv` (`numpy`, `pandas`, `pydantic`, `scipy`, `statsmodels 0.15.0`, `matplotlib`, `seaborn`, `ipykernel`, `nbformat`, `nbclient`), kernel `research1-j2t1`.
 - **R (`4.6.1`):** `C:\Program Files\R\R-4.6.1\bin\Rscript.exe` (`DBI`, `RSQLite`, `dplyr`, `survey`, `mgcv`, `car`, `marginaleffects`, `ggplot2`, `patchwork`, `scales`, `performance`).
-- **Catatan Arsitektur Windows:** Kebijakan Application Control memblokir DLL `lme4`/`glmmTMB`/`WeMix`/`pROC` (R) dan `pyarrow`/statespace (Python), sehingga Fase 3–4 distandardisasi aman ke **AGHQ-15 + PSU Sandwich** (Python) & **`mgcv::gam` REML + `survey::svyglm`** (R) serta Mann-Whitney Rank-Sum AUC murni.
+- **Catatan Arsitektur Windows:** Kebijakan Application Control pada perangkat riset sebelumnya memblokir DLL `lme4`/`glmmTMB`/`WeMix`/`pROC` (R) dan `pyarrow`/statespace (Python), sehingga Fase 3–4 distandardisasi aman ke **AGHQ-15 + PSU Sandwich** (Python) & **`mgcv::gam` REML + `survey::svyglm`** (R) serta Mann-Whitney Rank-Sum AUC murni. Pada perangkat aktif saat ini, R `4.6.1` dapat memuat `lme4` & `glmmTMB` secara lokal (dipakai pada eksperimen `data/examples/quickstart_multilevel.R` per `2026-11-29`), sedangkan `.venv` Python belum terpasang di mesin ini.

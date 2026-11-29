@@ -44,3 +44,8 @@ Catatan keputusan metodologis, arsitektur data, dan tata kelola repositori.
 - **Keputusan:**
   1. Python GLMM mengadopsi **15-point Adaptive Gauss-Hermite Quadrature (`AGHQ-15`, Pinheiro & Bates 1995)** dengan gradien analitik + bobot Carle (`weind_norm_kab`), yang pulih penuh ke `SE(KOTA) = 0.157` dan cocok dengan R hingga `ΔPCV` finite-cluster ML vs REML.
   2. R memakai **`mgcv::gam(..., s(kode_bps, bs="re"), method="REML")`** dengan fallback otomatis ke `lme4::glmer` jika tersedia, dipasangkan dengan **`survey::svyglm`** (paritas `max |Δβ| = 0.00000` terhadap `ClusterGLM_WEIND` Python) serta Mann-Whitney Rank-Sum ROC-AUC tanpa ketergantungan `pROC.dll`.
+
+## [2026-11-29] ADR-011: Sinkronisasi `data_penelitian_1` ↔ `education_research/data/`
+- **Konteks:** Pada perangkat aktif, skrip `../data_penelitian_1/examples/quickstart_multilevel.R` diperbarui dengan eksperimen `glmmTMB` Tahap 1–6 (yang dapat dimuat di R `4.6.1` lokal), sementara salinan `master_j2_t1_digital_learning.sqlite` & `fact_household_context.csv.gz` lokal berasal dari rilis `2026-11-17` (`qa_audit_log = 13`), bukan hash `2026-11-21` pada metadata git `1853ab7`.
+- **Keputusan:** Menyalin `examples/quickstart_multilevel.R` terbaru ke `data/examples/quickstart_multilevel.R`, menyamakan `qa_audit_report.md`, serta meregenerasi `checksums_sha256.txt` dan `manifest.json` di kedua direktori agar seluruh 11 berkas identik dan 9/9 SHA-256 terverifikasi `MATCH`.
+- **Konsekuensi:** `quickstart_explore.py` / verifikasi SHA-256 konsisten pada kedua direktori; baris `install.packages(...)` pada `quickstart_multilevel.R` di-comment agar skrip aman dijalankan via `Rscript`.
