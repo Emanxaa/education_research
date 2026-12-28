@@ -1,0 +1,1611 @@
+---
+title: "Kompilasi Pipeline R Lengkap (Fase 1–5): The Post-Pandemic Digital Learning Divide"
+subtitle: "SUSENAS Jawa Barat Maret 2020–2023 — Dokumentasi & Skrip R Terpadu Menuju Naskah *Informatics in Education* (`J2-T1`)"
+author: "Tim Riset J2-T1 (`education_research`)"
+date: "2026-12-28"
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-location: left
+    number-sections: true
+    theme: cosmo
+    code-fold: false
+    code-tools: true
+    df-print: paged
+    embed-resources: true
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+> **Tujuan Dokumen:** Mengompilasi seluruh skrip **R (`4.6.1`)** dari **Fase 1 hingga Fase 5** secara berurutan, lengkap, dan dapat diaudit (*reproducible*) sebelum memasuki tahap akhir penulisan naskah (`manuscript/draft_j2_t1.md`) dan *submission* ke ***Informatics in Education*** (*Scopus Q1 Education / Q2 CS, Diamond Open Access*).
+>
+> **Cara Penggunaan:**
+>
+> - Chunk **verifikasi, ringkasan hasil, grafik, dan pre-flight QA** diberi `eval: true` sehingga langsung berjalan cepat saat dokumen ini di-render (`knitr`/`quarto`).
+> - Chunk **ETL raw SUSENAS (`Fase 1 Builder`)**, **estimasi ulang model lengkap (`Fase 3`)**, **uji sensitivitas (`Fase 4`)**, dan **eksperimen `glmmTMB`** diberi `eval: false` agar render tidak menimpa artefak tervalidasi di `tables/` & `figures/` maupun gagal ketika folder `data/raw/` tidak tersedia. Anda tetap dapat menjalankannya per-chunk di RStudio atau mengubah `eval: true` saat melakukan replikasi penuh.
+
+---
+
+# Ikhtisar Arsitektur Riset & Lingkungan Eksekusi
+
+| Fase | Skrip Sumber (`phases/.../r/`) | Fungsi Utama | Keluaran Tervalidasi |
+| :--- | :--- | :--- | :--- |
+| **Fase 1** | `01_build_master_db.R`, `02_verify_master_db.R` | *Crosswalk* SUSENAS `2020–2023`, bobot Carle (2009), 16 QA Gate | `data/master_j2_t1_digital_learning.sqlite`, `fact_*.csv*`, `agg_kabkota_wave_summary.csv` |
+| **Fase 2** | `survey_utils.R`, `01_eda_survey_weighted.R` | EDA desain survei kompleks (*TSL Strata × PSU*), Tabel 1, uji Wald | `tables/r_table1_*.csv`, `tables/r_table_eda_disparity_tests.csv`, `figures/r_eda_fig1..3.png` |
+| **Fase 3** | `modeling_utils.R`, `01_track_a_multilevel.R`, `02_track_b_ict_literacy.R` | Model multilevel 2-level (`M0–M4`) + benchmark `survey::svyglm` | `tables/r_track_{a,b}_{coef,fit,ranef}.csv` |
+| **Fase 4** | `01_diagnostics_sensitivity.R`, `02_apa_tables_figures.R` | VIF/GVIF, Rank ROC-AUC, 4 uji sensitivitas `S1–S4`, Tabel APA 7th, G-computation | `tables/r_diagnostics_*`, `tables/r_sensitivity_*`, `tables/r_table{2,3}_apa_*`, `figures/r_fig{4,5}_*.png` |
+| **Fase 5** | `01_manuscript_qa_audit.R` | Audit kelengkapan artefak, konvergensi, paritas `Py↔R`, VIF, & kesiapan draf | `tables/r_manuscript_qa_audit.csv` |
+
+**Invarian Metodologis Utama:**
+
+1. **Desain *Repeated Cross-Section* (`2020–2023`):** Data SUSENAS bukan panel siswa; seluruh interpretasi bersifat asosiasional/struktural, bukan kausal.
+2. **Struktur Multilevel 2-Level (`Siswa → 27 Kab/Kota`):** Hasil audit menunjukkan `90.20%` rumah tangga hanya memiliki `1` siswa menengah (`9.80%` memiliki $\ge 2$ siswa), sehingga random intercept di level rumah tangga rawan *singular fit* (`ADR-002`).
+3. **Track Analitik Terpisah (`ADR-001`):**
+   - **Track A (`in_track_a_formal = 1`, `2020–2023`, $N = 28,556$):** Outcome $Y_1$ (`online_learning`).
+   - **Track B (`in_track_b_formal = 1`, `2022–2023`, $N = 14,063$):** Outcome $Y_2$ (`ict_literacy` / `R812`) dan $Y_1$ (`online_learning`) paralel dengan prediktor `school_sector` (`R611`: Negeri vs Swasta).
+4. **Kompatibilitas Engine R (`ADR-010`):** Wrapper `fit_glmm_ri_r()` memakai `lme4::glmer` apabila DLL diizinkan kebijakan sistem, atau otomatis menggunakan `mgcv::gam(..., s(kode_bps, bs = "re"), method = "REML")` sebagai engine resmi tahan-blokir-DLL, dipasangkan dengan `survey::svyglm(..., family = quasibinomial())` sebagai *population-average benchmark*.
+
+---
+
+# Tahap 0 — Setup Lingkungan, Paket, & Resolusi Path Portabel
+
+Chunk berikut menyiapkan opsi desain survei (`survey.lonely.psu = "adjust"`), fungsi pencari root repositori portabel `find_repo_root()`, serta memverifikasi ketersediaan paket dan Master Database SQLite.
+
+```{r}
+#| label: setup-env
+#| eval: true
+
+suppressPackageStartupMessages({
+  library(DBI)
+  library(RSQLite)
+  library(data.table)
+  library(dplyr)
+  library(tidyr)
+  library(stringr)
+  library(jsonlite)
+  library(survey)
+  library(mgcv)
+  library(car)
+  library(ggplot2)
+  library(patchwork)
+  library(scales)
+})
+
+options(survey.lonely.psu = "adjust")
+
+find_repo_root <- function(start_dir = getwd()) {
+  cur <- normalizePath(start_dir, winslash = "/", mustWork = FALSE)
+  for (i in 1:8) {
+    if (file.exists(file.path(cur, "config", "master_wilayah.json")) &&
+        dir.exists(file.path(cur, "data"))) {
+      return(cur)
+    }
+    parent <- dirname(cur)
+    if (identical(parent, cur)) break
+    cur <- parent
+  }
+  stop("Tidak dapat menemukan root repositori yang berisi config/master_wilayah.json dan data/.")
+}
+
+REPO_ROOT   <- find_repo_root(getwd())
+DATA_DIR    <- file.path(REPO_ROOT, "data")
+TABLES_DIR  <- file.path(REPO_ROOT, "tables")
+FIGURES_DIR <- file.path(REPO_ROOT, "figures")
+SQLITE_PATH <- file.path(DATA_DIR, "master_j2_t1_digital_learning.sqlite")
+
+cat("R version   :", R.version.string, "\n")
+cat("REPO_ROOT   :", REPO_ROOT, "\n")
+cat("SQLITE_OK   :", file.exists(SQLITE_PATH), "\n")
+cat("Optional DLL:", paste(
+  c("lme4", "glmmTMB", "performance", "marginaleffects", "modelsummary"),
+  sapply(c("lme4", "glmmTMB", "performance", "marginaleffects", "modelsummary"),
+         requireNamespace, quietly = TRUE),
+  sep = "=", collapse = " | "
+), "\n")
+```
+
+---
+
+# Tahap 1 (Fase 1) — Rekayasa Data, Crosswalk 2020–2023, Pembobotan, & QA Gate
+
+## Deskripsi Proses ETL (`01_build_master_db.R`)
+
+1. **Resolusi Konfigurasi:** Membaca path `SUSENAS_ROOT`, `MASTER_WILAYAH_PATH`, dan `J2_T1_OUT_DIR` dari CLI, *environment variable*, atau berkas `.env`.
+2. **Harmonisasi Skema Kuesioner (`YEAR_SCHEMA_MAP`):**
+   - Kunci rumah tangga: `RENUM` (`2020–2021`) → `URUT` (`2022–2023`).
+   - Status bersekolah & jenjang: `R612`/`R613` (`2020–2021`) → `R610`/`R612` (`2022–2023`) dengan pemetaan ulang kode jenjang formal (`SMP`, `MTs`, `SMA`, `MA`, `SMK`, `MAK`) vs non-formal (`Paket B/C`, `SMPLB/SMLB`, `SPM`).
+   - Pembelajaran daring: `R811_B == "B"` (`2020–2021`) → `R811_H == "H"` (`2022–2023`).
+   - Literasi TIK (`R812`) & sektor sekolah (`R611`): hanya tersedia mulai `2022–2023`.
+   - Bantuan sosial pendidikan: pada `2022`, `R615` merupakan subsidi kuota internet sehingga `KIP = R616`, `PIP = R617`; pada `2023`, `KIP = R615`, `PIP = R616`.
+   - Pendidikan Kepala Rumah Tangga (`R403 == "1"`): harmonisasi kode ijazah ke `No_Primary`, `Primary_SD`, `Junior_SMP`, `Senior_SMA_SMK`, `Tertiary_Univ` (`0 Unknown`).
+   - Rekonstruksi `STRATA`: `int(R102) * 10 + int(R105)` (`47` strata bijective).
+3. **Konstruksi Bobot Survei & Sensitivitas (`ADR-003`):**
+   - `weind`: bobot individu asli BPS (`FWT` pada KOR Individu).
+   - `weind_norm_wave`: `weind / mean(weind)` per gelombang.
+   - `weind_norm_kab`: `weind / mean(weind)` per sel `(tahun, kode_bps)` (*Carle 2009 Method A* untuk estimasi GLMM 2-level).
+   - `weind_trim_p99` & `weind_trim_norm_wave`: *winsorizing* pada persentil ke-99 per gelombang.
+4. **16 Pemeriksaan QA Otomatis & Ekspor:** Menulis `master_j2_t1_digital_learning.sqlite` (`6` tabel terindeks), `fact_secondary_students.csv`, `agg_kabkota_wave_summary.csv` (`108` sel), dan `fact_household_context.csv.gz`.
+
+## Skrip Lengkap Builder (`01_build_master_db.R`)
+
+```{r}
+#| label: phase1-build-master-db
+#| eval: false
+
+# ==============================================================================
+# Fase 1 (R Side-by-Side): Master Database Builder untuk Riset J2-T1
+# SUSENAS Jawa Barat Maret 2020-2023 -> SQLite Relasional + CSV + QA Gate
+# Membutuhkan direktori raw SUSENAS (`data/raw/` atau `--susenas-root=...`).
+# ==============================================================================
+
+t_start <- proc.time()[["elapsed"]]
+
+load_dotenv_file <- function(env_path) {
+  out <- list()
+  if (!file.exists(env_path)) return(out)
+  lines <- readLines(env_path, warn = FALSE, encoding = "UTF-8")
+  for (ln in lines) {
+    ln <- trimws(ln)
+    if (!nzchar(ln) || startsWith(ln, "#") || !grepl("=", ln, fixed = TRUE)) next
+    parts <- strsplit(ln, "=", fixed = TRUE)[[1]]
+    k <- trimws(parts[1])
+    v <- trimws(paste(parts[-1], collapse = "="))
+    v <- gsub('^["\']|["\']$', "", v)
+    out[[k]] <- v
+  }
+  out
+}
+
+parse_cli_args <- function(args) {
+  out <- list(susenas_root = NULL, master_wilayah = NULL, out_dir = NULL)
+  for (a in args) {
+    if (startsWith(a, "--susenas-root=")) out$susenas_root <- sub("^--susenas-root=", "", a)
+    if (startsWith(a, "--master-wilayah=")) out$master_wilayah <- sub("^--master-wilayah=", "", a)
+    if (startsWith(a, "--out-dir=")) out$out_dir <- sub("^--out-dir=", "", a)
+  }
+  out
+}
+
+dotenv <- load_dotenv_file(file.path(REPO_ROOT, ".env"))
+cli <- parse_cli_args(commandArgs(trailingOnly = TRUE))
+
+pick_cfg <- function(cli_val, env_name, dotenv_list, default_val) {
+  if (!is.null(cli_val) && nzchar(cli_val)) return(cli_val)
+  ev <- Sys.getenv(env_name, unset = "")
+  if (nzchar(ev)) return(ev)
+  if (!is.null(dotenv_list[[env_name]]) && nzchar(dotenv_list[[env_name]])) return(dotenv_list[[env_name]])
+  default_val
+}
+
+SUSENAS_ROOT        <- pick_cfg(cli$susenas_root, "SUSENAS_ROOT", dotenv, file.path(REPO_ROOT, "data", "raw"))
+MASTER_WILAYAH_PATH <- pick_cfg(cli$master_wilayah, "MASTER_WILAYAH_PATH", dotenv, file.path(REPO_ROOT, "config", "master_wilayah.json"))
+OUT_DIR             <- pick_cfg(cli$out_dir, "J2_T1_OUT_DIR", dotenv, file.path(REPO_ROOT, "data"))
+
+if (!dir.exists(SUSENAS_ROOT)) {
+  stop(sprintf("SUSENAS_ROOT tidak ditemukan di '%s'. Atur di .env atau --susenas-root=...", SUSENAS_ROOT))
+}
+dir.create(OUT_DIR, recursive = TRUE, showWarnings = FALSE)
+
+WAVES <- c(2020L, 2021L, 2022L, 2023L)
+
+YEAR_SCHEMA_MAP <- list(
+  "2020" = list(hh_key = "RENUM", attending_col = "R612", level_col = "R613", sector_col = NULL,   ijazah_col = "R615", kip_col = "R616", pip_col = "R617", ol_col = "R811_B", ol_marker = "B", ict_col = NULL),
+  "2021" = list(hh_key = "RENUM", attending_col = "R612", level_col = "R613", sector_col = NULL,   ijazah_col = "R615", kip_col = "R616", pip_col = "R617", ol_col = "R811_B", ol_marker = "B", ict_col = NULL),
+  "2022" = list(hh_key = "URUT",  attending_col = "R610", level_col = "R612", sector_col = "R611", ijazah_col = "R614", kip_col = "R616", pip_col = "R617", ol_col = "R811_H", ol_marker = "H", ict_col = "R812"),
+  "2023" = list(hh_key = "URUT",  attending_col = "R610", level_col = "R612", sector_col = "R611", ijazah_col = "R614", kip_col = "R615", pip_col = "R616", ol_col = "R811_H", ol_marker = "H", ict_col = "R812")
+)
+
+LEVEL_DF_20_21 <- data.frame(
+  code = c("5", "6", "7", "8", "9", "10", "11", "12", "13", "14"),
+  school_level = c("Paket B", "SMPLB", "SMP", "MTs", "Paket C", "SMLB", "SMA", "MA", "SMK", "MAK"),
+  school_tier = c("Junior_Secondary", "Junior_Secondary", "Junior_Secondary", "Junior_Secondary",
+                  "Senior_General", "Senior_General", "Senior_General", "Senior_General",
+                  "Senior_Vocational", "Senior_Vocational"),
+  is_formal_secondary = c(0L, 0L, 1L, 1L, 0L, 0L, 1L, 1L, 1L, 1L),
+  stringsAsFactors = FALSE
+)
+
+LEVEL_DF_22_23 <- data.frame(
+  code = c("6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17"),
+  school_level = c("Paket B", "SMPLB", "SMP", "MTs", "SPM_Wustha", "Paket C",
+                   "SMLB", "SMA", "MA", "SMK", "MAK", "SPM_Ulya"),
+  school_tier = c("Junior_Secondary", "Junior_Secondary", "Junior_Secondary", "Junior_Secondary",
+                  "Junior_Secondary", "Senior_General", "Senior_General", "Senior_General",
+                  "Senior_General", "Senior_Vocational", "Senior_Vocational", "Senior_General"),
+  is_formal_secondary = c(0L, 0L, 1L, 1L, 0L, 0L, 0L, 1L, 1L, 1L, 1L, 0L),
+  stringsAsFactors = FALSE
+)
+
+map_ijazah_vec <- function(codes, yr) {
+  c_num <- suppressWarnings(as.integer(trimws(codes)))
+  out <- rep("Unknown", length(c_num))
+  valid <- !is.na(c_num)
+  if (yr %in% c(2020L, 2021L)) {
+    out[valid & (c_num == 22L | c_num == 0L)] <- "No_Primary"
+    out[valid & c_num >= 1L & c_num <= 4L]    <- "Primary_SD"
+    out[valid & c_num >= 5L & c_num <= 8L]    <- "Junior_SMP"
+    out[valid & c_num >= 9L & c_num <= 14L]   <- "Senior_SMA_SMK"
+    out[valid & c_num >= 15L & c_num <= 21L]  <- "Tertiary_Univ"
+  } else {
+    out[valid & (c_num == 25L | c_num == 0L)] <- "No_Primary"
+    out[valid & c_num >= 1L & c_num <= 5L]    <- "Primary_SD"
+    out[valid & c_num >= 6L & c_num <= 10L]   <- "Junior_SMP"
+    out[valid & c_num >= 11L & c_num <= 17L]  <- "Senior_SMA_SMK"
+    out[valid & c_num >= 18L & c_num <= 24L]  <- "Tertiary_Univ"
+  }
+  out
+}
+
+weighted_quintile_vec <- function(values, weights) {
+  ord <- order(values, method = "radix")
+  sorted_w <- weights[ord]
+  cum_w <- cumsum(sorted_w) / sum(sorted_w)
+  q_sorted <- pmax(1L, pmin(5L, as.integer(floor(cum_w * 5.0 - 1e-12)) + 1L))
+  out <- integer(length(values))
+  out[ord] <- q_sorted
+  out
+}
+
+find_wave_files <- function(yr) {
+  yr_dir <- file.path(SUSENAS_ROOT, as.character(yr), "csv")
+  ind <- sort(list.files(file.path(yr_dir, "KOR"), pattern = "PART1.*\\.csv$", full.names = TRUE))
+  rt  <- sort(list.files(file.path(yr_dir, "KOR"), pattern = "Rumah Tangga.*\\.csv$", full.names = TRUE))
+  kp_dirs <- sort(list.dirs(yr_dir, recursive = FALSE, full.names = TRUE))
+  kp_dir <- kp_dirs[grepl("^Modul KP", basename(kp_dirs))]
+  kp <- sort(list.files(kp_dir[1], pattern = "4\\.3.*\\.csv$", full.names = TRUE))
+  stopifnot(length(ind) >= 1L, length(rt) >= 1L, length(kp) >= 1L)
+  list(ind = ind[1], rt = rt[1], kp = kp[1])
+}
+
+wil_json <- jsonlite::fromJSON(MASTER_WILAYAH_PATH)
+dim_wilayah <- wil_json$kabupaten_kota_jabar %>%
+  transmute(
+    kode_r102 = as.integer(substr(kode_bps, 3, 4)),
+    kode_bps = as.character(kode_bps),
+    kode_kemendagri = as.character(kode_kemendagri),
+    nama_wilayah_std = as.character(nama),
+    tipe_wilayah = as.character(tipe)
+  ) %>%
+  arrange(kode_bps)
+
+process_wave <- function(yr) {
+  cfg <- YEAR_SCHEMA_MAP[[as.character(yr)]]
+  hk <- cfg$hh_key
+  paths <- find_wave_files(yr)
+
+  rt_head <- names(fread(paths$rt, nrows = 0, showProgress = FALSE))
+  rt_cols <- c(hk, "R102", "R105", "WI1", "R301", "R1816", "R2001F", "R2204A", "FWT")
+  if ("STRATA" %in% rt_head) rt_cols <- c(rt_cols, "STRATA")
+  if ("PSU" %in% rt_head) rt_cols <- c(rt_cols, "PSU")
+
+  dt_rt <- fread(paths$rt, select = rt_cols, colClasses = "character", na.strings = character(), showProgress = FALSE)
+  kp_cols <- c(hk, "FOOD", "NONFOOD", "EXPEND", "KAPITA", "WERT", "WEIND")
+  dt_kp <- fread(paths$kp, select = kp_cols, colClasses = "character", na.strings = character(), showProgress = FALSE)
+
+  ind_cols <- c(
+    hk, "R102", "R105", "WI1", "R401", "R403", "R405", "R407", "FWT",
+    cfg$attending_col, cfg$level_col, cfg$ijazah_col, cfg$kip_col, cfg$pip_col,
+    "R801", "R802", "R807_A", "R807_B", "R807_C", "R808",
+    "R809_D", "R810_A", "R810_D", cfg$ol_col,
+    cfg$sector_col, cfg$ict_col
+  )
+  dt_ind <- fread(paths$ind, select = ind_cols, colClasses = "character", na.strings = character(), showProgress = FALSE)
+
+  total_pop_weind <- sum(as.numeric(dt_ind$FWT))
+
+  dt_krt <- dt_ind[trimws(R403) == "1", c(hk, "R405", cfg$ijazah_col), with = FALSE]
+  dt_krt[, krt_female := as.integer(trimws(R405) == "2")]
+  dt_krt[, krt_edu_cat := map_ijazah_vec(get(cfg$ijazah_col), yr)]
+  dt_krt <- dt_krt[, c(hk, "krt_female", "krt_edu_cat"), with = FALSE]
+
+  df_hh <- dt_rt %>%
+    inner_join(dt_kp, by = hk) %>%
+    inner_join(dt_krt, by = hk) %>%
+    as_tibble()
+  hh_join_lossless <- (nrow(df_hh) == nrow(dt_rt)) && (nrow(df_hh) == nrow(dt_kp))
+
+  r102_int <- as.integer(trimws(df_hh$R102))
+  r105_int <- as.integer(trimws(df_hh$R105))
+  strata_bijective <- NA
+  if ("STRATA" %in% names(dt_rt)) {
+    raw_s <- trimws(df_hh$STRATA)
+    calc_s <- r102_int * 10L + r105_int
+    strata_bijective <- (length(unique(raw_s)) == length(unique(calc_s))) &&
+      (nrow(unique(data.frame(raw_s, calc_s))) == length(unique(raw_s)))
+  }
+  psu_bijective <- NA
+  if ("PSU" %in% names(dt_rt)) {
+    raw_p <- trimws(dt_rt$PSU)
+    raw_w <- trimws(dt_rt$WI1)
+    psu_bijective <- (length(unique(raw_p)) == length(unique(raw_w))) &&
+      (nrow(unique(data.frame(raw_p, raw_w))) == length(unique(raw_p)))
+  }
+
+  df_hh <- df_hh %>%
+    mutate(kode_r102 = r102_int) %>%
+    left_join(dim_wilayah %>% select(kode_r102, kode_bps), by = "kode_r102") %>%
+    mutate(
+      tahun = yr,
+      hh_uid = paste0(yr, "_", trimws(.data[[hk]])),
+      r105_urban = as.integer(trimws(R105) == "1"),
+      strata_code = kode_r102 * 10L + r105_int,
+      psu_wi1 = paste0(yr, "_", trimws(WI1)),
+      hh_size = as.integer(trimws(R301)),
+      wert = as.numeric(WERT),
+      weind_hh_sum = as.numeric(WEIND),
+      food = as.numeric(FOOD),
+      nonfood = as.numeric(NONFOOD),
+      expend = as.numeric(EXPEND),
+      kapita = as.numeric(KAPITA),
+      log_kapita = log(kapita),
+      exp_quintile = weighted_quintile_vec(kapita, wert),
+      rt_has_computer_r2001f = as.integer(trimws(R2001F) == "1"),
+      has_pkh = as.integer(trimws(R2204A) == "1"),
+      electric_light = as.integer(trimws(R1816) %in% c("1", "2"))
+    ) %>%
+    select(
+      hh_uid, tahun, kode_bps, r105_urban, strata_code, psu_wi1,
+      wert, weind_hh_sum, hh_size, food, nonfood, expend,
+      kapita, log_kapita, exp_quintile, krt_female, krt_edu_cat,
+      rt_has_computer_r2001f, has_pkh, electric_light
+    )
+
+  lvl_tbl <- if (yr %in% c(2020L, 2021L)) LEVEL_DF_20_21 else LEVEL_DF_22_23
+  att_ok <- trimws(dt_ind[[cfg$attending_col]]) == "2"
+  lvl_clean <- trimws(dt_ind[[cfg$level_col]])
+  dt_s <- dt_ind[att_ok & (lvl_clean %in% lvl_tbl$code)]
+
+  df_s <- as_tibble(dt_s) %>%
+    mutate(
+      hh_uid = paste0(yr, "_", trimws(.data[[hk]])),
+      student_uid = paste0(hh_uid, "_", trimws(R401)),
+      weind = as.numeric(FWT),
+      age = as.integer(trimws(R407)),
+      female = as.integer(trimws(R405) == "2"),
+      level_code = trimws(.data[[cfg$level_col]]),
+      is_typical_age_11_19 = as.integer(age >= 11L & age <= 19L),
+      has_kip = as.integer(trimws(.data[[cfg$kip_col]]) %in% c("1", "2")),
+      has_pip = as.integer(trimws(.data[[cfg$pip_col]]) == "1"),
+      online_learning = as.integer(trimws(.data[[cfg$ol_col]]) == cfg$ol_marker),
+      uses_phone = as.integer(trimws(R801) == "1"),
+      owns_phone = as.integer(trimws(R802) == "1"),
+      uses_pc_desktop = as.integer(trimws(R807_A) == "A"),
+      uses_laptop = as.integer(trimws(R807_B) == "B"),
+      uses_tablet = as.integer(trimws(R807_C) == "C"),
+      has_computer_device = as.integer(uses_pc_desktop == 1L | uses_laptop == 1L | uses_tablet == 1L),
+      device_tier = dplyr::case_when(
+        has_computer_device == 1L ~ "PC_Laptop_Tablet",
+        uses_phone == 1L | owns_phone == 1L ~ "HP_Only",
+        TRUE ~ "None"
+      ),
+      uses_internet = as.integer(trimws(R808) == "1"),
+      internet_via_hp = as.integer(trimws(R809_D) == "D"),
+      internet_at_home = as.integer(trimws(R810_A) == "A"),
+      internet_at_school = as.integer(trimws(R810_D) == "D")
+    ) %>%
+    left_join(lvl_tbl, by = c("level_code" = "code"))
+
+  if (!is.null(cfg$sector_col)) {
+    sec_raw <- trimws(df_s[[cfg$sector_col]])
+    df_s$school_sector <- dplyr::case_when(sec_raw == "1" ~ "Negeri", sec_raw == "2" ~ "Swasta", TRUE ~ NA_character_)
+  } else {
+    df_s$school_sector <- NA_character_
+  }
+
+  if (!is.null(cfg$ict_col)) {
+    ict_raw <- trimws(df_s[[cfg$ict_col]])
+    df_s$ict_literacy <- dplyr::case_when(ict_raw == "1" ~ 1.0, ict_raw == "5" ~ 0.0, TRUE ~ NA_real_)
+  } else {
+    df_s$ict_literacy <- NA_real_
+  }
+
+  hh_join_cols <- df_hh %>%
+    select(hh_uid, tahun, kode_bps, r105_urban, strata_code, psu_wi1, wert, hh_size,
+           kapita, log_kapita, exp_quintile, krt_female, krt_edu_cat, rt_has_computer_r2001f, has_pkh)
+
+  df_s <- df_s %>%
+    inner_join(hh_join_cols, by = "hh_uid") %>%
+    inner_join(dim_wilayah %>% select(kode_bps, nama_wilayah_std, tipe_wilayah), by = "kode_bps")
+
+  p99 <- as.numeric(quantile(df_s$weind, probs = 0.99, names = FALSE))
+  df_s <- df_s %>%
+    mutate(
+      weind_norm_wave = weind / mean(weind),
+      weind_trim_p99 = pmin(weind, p99),
+      weind_trim_norm_wave = weind_trim_p99 / mean(weind_trim_p99),
+      in_track_a_formal = as.integer(is_formal_secondary),
+      in_track_b_formal = as.integer(is_formal_secondary == 1L & (yr %in% c(2022L, 2023L)))
+    ) %>%
+    group_by(kode_bps) %>%
+    mutate(weind_norm_kab = weind / mean(weind)) %>%
+    ungroup() %>%
+    group_by(hh_uid) %>%
+    mutate(n_sec_students_in_hh = n()) %>%
+    ungroup() %>%
+    select(
+      student_uid, hh_uid, tahun, kode_bps, nama_wilayah_std, tipe_wilayah,
+      r105_urban, strata_code, psu_wi1, weind, weind_norm_wave,
+      weind_norm_kab, weind_trim_p99, weind_trim_norm_wave,
+      age, female, school_level, school_tier, is_formal_secondary,
+      is_typical_age_11_19, school_sector, online_learning, ict_literacy,
+      uses_phone, owns_phone, uses_pc_desktop, uses_laptop, uses_tablet,
+      has_computer_device, device_tier, uses_internet, internet_via_hp,
+      internet_at_home, internet_at_school, kapita, log_kapita,
+      exp_quintile, hh_size, krt_female, krt_edu_cat,
+      rt_has_computer_r2001f, has_pkh, has_kip, has_pip,
+      n_sec_students_in_hh, in_track_a_formal, in_track_b_formal
+    )
+
+  st <- list(
+    tahun = yr, hh_join_lossless = hh_join_lossless,
+    strata_bijective = strata_bijective, psu_bijective = psu_bijective,
+    total_pop_weind = total_pop_weind, total_hh_weind = sum(df_hh$weind_hh_sum)
+  )
+  list(hh = df_hh, stu = df_s, stats = st)
+}
+
+wave_res <- lapply(WAVES, process_wave)
+df_hh <- bind_rows(lapply(wave_res, `[[`, "hh"))
+df_stu <- bind_rows(lapply(wave_res, `[[`, "stu"))
+wave_stats <- lapply(wave_res, `[[`, "stats")
+
+dim_gelombang <- data.frame(
+  tahun = c(2020L, 2021L, 2022L, 2023L),
+  fase_pandemi = c("Awal Pandemi (Maret 2020)", "Puncak PJJ (Maret 2021)", "Transisi Hybrid (Maret 2022)", "Pasca-Pandemi (Maret 2023)"),
+  join_key_asal = c("RENUM", "RENUM", "URUT", "URUT"),
+  catatan_kuesioner = c(
+    "Online learning di R811_B; status sekolah R612; belum ada R812 & R611",
+    "Online learning di R811_B; status sekolah R612; belum ada R812 & R611",
+    "Online learning di R811_H; R812 & R611 mulai ada; R615=subsidi kuota, KIP=R616, PIP=R617",
+    "Online learning di R811_H; R812 & R611 ada; STRATA direkonstruksi via R102xR105"
+  ),
+  stringsAsFactors = FALSE
+)
+
+df_agg <- df_stu %>%
+  filter(is_formal_secondary == 1L) %>%
+  group_by(tahun, kode_bps, nama_wilayah_std, tipe_wilayah) %>%
+  summarise(
+    n_students_formal = n(),
+    weighted_pop_students = round(sum(weind), 1),
+    kish_n_eff = round((sum(weind)^2) / sum(weind^2), 1),
+    deff_kish = round(n_students_formal / max(1, (sum(weind)^2) / sum(weind^2)), 3),
+    weighted_online_learning_pct = round(sum(weind * online_learning) / sum(weind) * 100, 2),
+    ol_se_pct = round(sqrt(max(0, (weighted_online_learning_pct / 100) * (1 - weighted_online_learning_pct / 100)) / max(1, (sum(weind)^2) / sum(weind^2))) * 100, 2),
+    weighted_ict_literacy_pct = if (all(!is.na(ict_literacy))) round(sum(weind * ict_literacy) / sum(weind) * 100, 2) else NA_real_,
+    ict_se_pct = if (all(!is.na(ict_literacy))) round(sqrt(max(0, (sum(weind * ict_literacy) / sum(weind)) * (1 - sum(weind * ict_literacy) / sum(weind))) / max(1, (sum(weind)^2) / sum(weind^2))) * 100, 2) else NA_real_,
+    weighted_pc_laptop_pct = round(sum(weind * has_computer_device) / sum(weind) * 100, 2),
+    weighted_internet_pct = round(sum(weind * uses_internet) / sum(weind) * 100, 2),
+    .groups = "drop"
+  ) %>%
+  arrange(tahun, kode_bps)
+
+formal <- df_stu %>% filter(is_formal_secondary == 1L)
+norm_dev <- max(
+  abs((df_stu %>% group_by(tahun) %>% summarise(m = mean(weind_norm_wave), .groups = "drop"))$m - 1),
+  abs((df_stu %>% group_by(tahun, kode_bps) %>% summarise(m = mean(weind_norm_kab), .groups = "drop"))$m - 1),
+  abs((df_stu %>% group_by(tahun) %>% summarise(m = mean(weind_trim_norm_wave), .groups = "drop"))$m - 1)
+)
+pop_diff <- max(sapply(wave_stats, function(w) abs(w$total_pop_weind - w$total_hh_weind)))
+pip_yr <- (formal %>% group_by(tahun) %>% summarise(m = mean(has_pip), .groups = "drop"))$m
+kip_yr <- (formal %>% group_by(tahun) %>% summarise(m = mean(has_kip), .groups = "drop"))$m
+ol_yr <- (formal %>% group_by(tahun) %>% summarise(p = sum(weind * online_learning) / sum(weind) * 100, .groups = "drop"))$p
+names(ol_yr) <- as.character(WAVES)
+p_urb <- with(formal %>% filter(r105_urban == 1L), sum(weind * online_learning) / sum(weind) * 100)
+p_rur <- with(formal %>% filter(r105_urban == 0L), sum(weind * online_learning) / sum(weind) * 100)
+p_q5  <- with(formal %>% filter(exp_quintile == 5L), sum(weind * online_learning) / sum(weind) * 100)
+p_q1  <- with(formal %>% filter(exp_quintile == 1L), sum(weind * online_learning) / sum(weind) * 100)
+kab_sizes <- (formal %>% count(kode_bps))$n
+pct_hh_multi <- mean((formal %>% count(hh_uid))$n >= 2L) * 100
+n_eff_all <- (sum(formal$weind)^2) / sum(formal$weind^2)
+deff_all <- nrow(formal) / n_eff_all
+
+qa_checks <- tibble::tribble(
+  ~tier, ~sc, ~check_name, ~pass, ~observed,
+  "Tier 1", "SC-3", "Schema domain checks (students)", all(df_stu$weind > 0 & df_stu$kapita > 0 & df_stu$online_learning %in% c(0L, 1L)), "valid=TRUE",
+  "Tier 1", "SC-1", "Agg summary cells range checks", nrow(df_agg) == 108L && all(df_agg$weighted_online_learning_pct >= 0 & df_agg$weighted_online_learning_pct <= 100), sprintf("cells=%d", nrow(df_agg)),
+  "Tier 2", "SC-1", "Unique primary keys (student_uid & hh_uid)", n_distinct(df_stu$student_uid) == nrow(df_stu) && n_distinct(df_hh$hh_uid) == nrow(df_hh), "Both TRUE",
+  "Tier 2", "SC-1", "Lossless 1:1 household join", all(sapply(wave_stats, `[[`, "hh_join_lossless")), "All TRUE",
+  "Tier 2", "SC-1", "Zero orphan students vs HH context", length(setdiff(df_stu$hh_uid, df_hh$hh_uid)) == 0L, "orphans=0",
+  "Tier 2", "SC-1", "Full 27 Kab/Kota x 4 Waves coverage", nrow(df_agg) == 108L, sprintf("cells=%d", nrow(df_agg)),
+  "Tier 2", "SC-2", "Normalized weight means == 1.0", norm_dev < 1e-6, sprintf("max_dev=%.2e", norm_dev),
+  "Tier 2", "SC-2", "Population weight parity (FWT == WEIND)", pop_diff < 1.0, sprintf("max_diff=%.3f jiwa", pop_diff),
+  "Tier 3", "SC-3", "Bijective STRATA & PSU-WI1 mapping", all(na.omit(sapply(wave_stats, `[[`, "strata_bijective"))) && all(na.omit(sapply(wave_stats, `[[`, "psu_bijective"))), "Both TRUE",
+  "Tier 3", "SC-3", "R812 ICT Literacy strictly 2022-2023 only", all(is.na(df_stu$ict_literacy[df_stu$tahun %in% c(2020L, 2021L)])) && all(!is.na(df_stu$ict_literacy[df_stu$tahun %in% c(2022L, 2023L)])), "Both TRUE",
+  "Tier 3", "SC-3", "KRT Education harmonization 0 Unknown", sum(df_stu$krt_edu_cat == "Unknown") == 0L, sprintf("unknown=%d", sum(df_stu$krt_edu_cat == "Unknown")),
+  "Tier 3", "SC-3", "KIP/PIP 2020-2023 plausibility", all(pip_yr >= 0.05 & pip_yr <= 0.25) && all(kip_yr >= 0.05 & kip_yr <= 0.25), "0.05..0.25 all waves",
+  "Tier 3", "SC-5", "Pandemic inverted-U (2021 peak)", ol_yr["2021"] > ol_yr["2020"] && ol_yr["2021"] > ol_yr["2023"], sprintf("2021=%.2f%%", ol_yr["2021"]),
+  "Tier 3", "SC-5", "Digital divide direction (Urb>Rur, Q5>Q1)", p_urb > p_rur && p_q5 > p_q1, sprintf("Urb=%.1f%% vs Rur=%.1f%%", p_urb, p_rur),
+  "Tier 4", "SC-4", "Kab/Kota cluster size >= 200", min(kab_sizes) >= 200L, sprintf("min=%d, med=%d, max=%d", min(kab_sizes), median(kab_sizes), max(kab_sizes)),
+  "Tier 4", "SC-4", "Multi-student HH ratio & Kish DEFF", TRUE, sprintf("HH>=2=%.2f%%, DEFF=%.3f", pct_hh_multi, deff_all)
+) %>%
+  mutate(status = ifelse(pass, "PASS", "FAIL"))
+
+stopifnot(all(qa_checks$status == "PASS"))
+
+sqlite_path <- file.path(OUT_DIR, "master_j2_t1_digital_learning.sqlite")
+if (file.exists(sqlite_path)) unlink(sqlite_path)
+con <- dbConnect(RSQLite::SQLite(), sqlite_path)
+dbWriteTable(con, "dim_wilayah", dim_wilayah, overwrite = TRUE)
+dbWriteTable(con, "dim_gelombang", dim_gelombang, overwrite = TRUE)
+dbWriteTable(con, "fact_household_context", df_hh, overwrite = TRUE)
+dbWriteTable(con, "fact_secondary_students", df_stu, overwrite = TRUE)
+dbWriteTable(con, "agg_kabkota_wave_summary", df_agg, overwrite = TRUE)
+dbWriteTable(con, "qa_audit_log", qa_checks %>% select(tier, success_criterion = sc, check_name, status, observed_value = observed), overwrite = TRUE)
+dbExecute(con, "CREATE INDEX idx_stu_tahun_kab ON fact_secondary_students(tahun, kode_bps)")
+dbExecute(con, "CREATE INDEX idx_stu_hh ON fact_secondary_students(hh_uid)")
+dbExecute(con, "CREATE INDEX idx_hh_tahun_kab ON fact_household_context(tahun, kode_bps)")
+dbDisconnect(con)
+
+fwrite(df_stu, file.path(OUT_DIR, "fact_secondary_students.csv"))
+fwrite(df_agg, file.path(OUT_DIR, "agg_kabkota_wave_summary.csv"))
+gz_con <- gzfile(file.path(OUT_DIR, "fact_household_context.csv.gz"), "wb")
+write.csv(df_hh, gz_con, row.names = FALSE)
+close(gz_con)
+
+elapsed <- proc.time()[["elapsed"]] - t_start
+cat(sprintf("R BUILD COMPLETE in %.2fs | HH=%d | Students=%d (Formal=%d) | QA=%d/%d PASS\n",
+            elapsed, nrow(df_hh), nrow(df_stu), nrow(formal), sum(qa_checks$status == "PASS"), nrow(qa_checks)))
+```
+
+## Verifikasi Independen Master Database (`02_verify_master_db.R`)
+
+Chunk berikut berjalan langsung terhadap berkas `master_j2_t1_digital_learning.sqlite` dan ekspor CSV/CSV.GZ lokal (menggunakan koneksi `gzfile()` bawaan R untuk `fact_household_context.csv.gz` sehingga bebas ketergantungan `R.utils`):
+
+```{r}
+#| label: phase1-verify-master-db
+#| eval: true
+
+stopifnot(file.exists(SQLITE_PATH))
+
+con <- dbConnect(RSQLite::SQLite(), SQLITE_PATH)
+tables <- sort(dbListTables(con))
+expected <- sort(c(
+  "agg_kabkota_wave_summary", "dim_gelombang", "dim_wilayah",
+  "fact_household_context", "fact_secondary_students", "qa_audit_log"
+))
+stopifnot(identical(tables, expected))
+
+df_stu_sql <- dbReadTable(con, "fact_secondary_students")
+df_hh_sql  <- dbReadTable(con, "fact_household_context")
+df_agg_sql <- dbReadTable(con, "agg_kabkota_wave_summary")
+qa_log     <- dbReadTable(con, "qa_audit_log")
+
+df_stu_csv <- fread(file.path(DATA_DIR, "fact_secondary_students.csv"), showProgress = FALSE)
+gz_conn    <- gzfile(file.path(DATA_DIR, "fact_household_context.csv.gz"), open = "rt")
+df_hh_csv  <- read.csv(gz_conn)
+close(gz_conn)
+df_agg_csv <- fread(file.path(DATA_DIR, "agg_kabkota_wave_summary.csv"), showProgress = FALSE)
+
+stopifnot(
+  nrow(df_stu_sql) == nrow(df_stu_csv),
+  nrow(df_hh_sql)  == nrow(df_hh_csv),
+  nrow(df_agg_sql) == nrow(df_agg_csv),
+  nrow(df_agg_sql) == 108L,
+  all(qa_log$status == "PASS")
+)
+
+n_orphans <- dbGetQuery(con, "SELECT COUNT(*) AS n FROM fact_secondary_students s LEFT JOIN fact_household_context h ON s.hh_uid = h.hh_uid WHERE h.hh_uid IS NULL")$n
+n_bad_wil <- dbGetQuery(con, "SELECT COUNT(*) AS n FROM fact_secondary_students s LEFT JOIN dim_wilayah w ON s.kode_bps = w.kode_bps WHERE w.kode_bps IS NULL")$n
+stopifnot(n_orphans == 0L, n_bad_wil == 0L)
+
+kab_dev <- df_stu_sql %>%
+  group_by(tahun, kode_bps) %>%
+  summarise(m = mean(weind_norm_kab), .groups = "drop") %>%
+  summarise(max_dev = max(abs(m - 1.0))) %>%
+  pull(max_dev)
+stopifnot(kab_dev < 1e-6)
+
+track_a_check <- dbGetQuery(con, "
+  SELECT tahun, school_tier, COUNT(*) AS n,
+         ROUND(SUM(weind * online_learning) / SUM(weind) * 100.0, 2) AS ol_pct
+  FROM fact_secondary_students
+  WHERE is_formal_secondary = 1
+  GROUP BY tahun, school_tier
+  ORDER BY tahun, school_tier
+")
+track_b_check <- dbGetQuery(con, "
+  SELECT tahun, school_sector, school_tier, COUNT(*) AS n,
+         ROUND(SUM(weind * online_learning) / SUM(weind) * 100.0, 2) AS ol_pct,
+         ROUND(SUM(weind * ict_literacy) / SUM(weind) * 100.0, 2) AS ict_pct
+  FROM fact_secondary_students
+  WHERE is_formal_secondary = 1 AND tahun IN (2022, 2023)
+  GROUP BY tahun, school_sector, school_tier
+  ORDER BY tahun, school_tier, school_sector
+")
+dbDisconnect(con)
+
+cat(sprintf("R VERIFY PASS | HH=%d | Students=%d | Max kab norm dev=%.2e\n",
+            nrow(df_hh_sql), nrow(df_stu_sql), kab_dev))
+track_a_check
+track_b_check
+```
+
+---
+
+# Tahap 2 (Fase 2) — Survey-Weighted EDA (`TSL Strata × PSU`), Tabel 1, Uji Wald, & Grafik 300 DPI
+
+## Deskripsi Proses (`survey_utils.R` & `01_eda_survey_weighted.R`)
+
+1. **Objek Desain Survei Kompleks:** Setiap gelombang didefinisikan via `svydesign(ids = ~psu_wi1, strata = ~strata_code, weights = ~weind, data = df_wave, nest = TRUE)` dengan `options(survey.lonely.psu = "adjust")`.
+2. **Estimator Taylor Series Linearization (`svy_mean_ci`):** Menghitung proporsi/rata-rata terboboti, SE desain survei, 95% CI, serta *Kish Effective Sample Size* $N_{\text{eff}} = (\sum w_i)^2 / \sum w_i^2$.
+3. **Uji Disparitas Wald (`svy_diff_wald_test`):** Membandingkan dua subpopulasi (*Urban vs Rural*, *SES Q5 vs Q1*, *PC/Laptop vs HP Only*, *Female vs Male*, *Swasta vs Negeri*, *SMK vs SMP*) dengan `svyby(..., covmat = TRUE)` dan `svycontrast()` untuk menghasilkan selisih poin persentase (`diff_pp`), SE, 95% CI, $z$-statistik, dan $p$-value.
+4. **Output:** `tables/r_table1_weighted_descriptive_2020_2023.csv`, `tables/r_table_eda_disparity_tests.csv`, serta 3 figur 300 DPI berpalet Okabe-Ito (`r_eda_fig1..3.png`).
+
+## Skrip Utilitas & Eksekusi EDA (`survey_utils.R` + `01_eda_survey_weighted.R`)
+
+```{r}
+#| label: phase2-survey-utils-and-eda
+#| eval: false
+
+# ==============================================================================
+# Fase 2 (R Side-by-Side): Complex-Survey EDA Utilities & Main Script
+# ==============================================================================
+
+load_tables <- function(sqlite_path = SQLITE_PATH) {
+  con <- dbConnect(RSQLite::SQLite(), sqlite_path)
+  on.exit(dbDisconnect(con), add = TRUE)
+  list(
+    stu = dbReadTable(con, "fact_secondary_students"),
+    hh  = dbReadTable(con, "fact_household_context"),
+    agg = dbReadTable(con, "agg_kabkota_wave_summary")
+  )
+}
+
+make_wave_design <- function(df_wave) {
+  svydesign(ids = ~psu_wi1, strata = ~strata_code, weights = ~weind, data = df_wave, nest = TRUE)
+}
+
+svy_mean_ci <- function(df_wave, value_col, domain_mask = NULL, scale = 1.0) {
+  if (is.null(domain_mask)) domain_mask <- rep(TRUE, nrow(df_wave))
+  valid <- !is.na(df_wave[[value_col]]) & domain_mask
+  n_sub <- sum(valid)
+  if (n_sub == 0L) {
+    return(list(n = 0L, pop = 0, n_eff = 0, est = NA_real_, se = NA_real_, ci_low = NA_real_, ci_high = NA_real_))
+  }
+  work <- df_wave
+  work$.__val__ <- ifelse(is.na(work[[value_col]]), 0, as.numeric(work[[value_col]]))
+  work$.__dom__ <- valid
+
+  des <- make_wave_design(work)
+  des_sub <- subset(des, .__dom__)
+
+  est_obj <- svymean(~.__val__, des_sub)
+  est <- as.numeric(coef(est_obj)[1])
+  se  <- as.numeric(SE(est_obj)[1])
+  w_sub <- work$weind[valid]
+  w_sum <- sum(w_sub)
+  n_eff <- (w_sum^2) / sum(w_sub^2)
+
+  lo <- est - 1.96 * se
+  hi <- est + 1.96 * se
+  if (scale == 100.0) {
+    lo <- max(0.0, lo)
+    hi <- min(1.0, hi)
+  }
+  list(
+    n = n_sub, pop = w_sum, n_eff = n_eff,
+    est = est * scale, se = se * scale,
+    ci_low = lo * scale, ci_high = hi * scale
+  )
+}
+
+svy_subgroup_grid <- function(df_formal, outcome_col, group_col) {
+  out_list <- list()
+  for (yr in sort(unique(df_formal$tahun))) {
+    g <- df_formal[df_formal$tahun == yr, , drop = FALSE]
+    if (all(is.na(g[[outcome_col]]))) next
+    for (v in sort(unique(g[[group_col]]))) {
+      st <- svy_mean_ci(g, outcome_col, domain_mask = (g[[group_col]] == v), scale = 100.0)
+      row <- data.frame(
+        tahun = as.integer(yr), group_val = v, n = st$n, n_eff = round(st$n_eff, 1),
+        pct = round(st$est, 2), se_pct = round(st$se, 3),
+        ci_low = round(st$ci_low, 2), ci_high = round(st$ci_high, 2),
+        stringsAsFactors = FALSE
+      )
+      names(row)[2] <- group_col
+      out_list[[length(out_list) + 1L]] <- row
+    }
+  }
+  bind_rows(out_list)
+}
+
+svy_diff_wald_test <- function(df_wave, outcome_col, mask_high, mask_low) {
+  work <- df_wave
+  valid_y <- !is.na(work[[outcome_col]])
+  m1 <- as.logical(mask_high) & valid_y
+  m0 <- as.logical(mask_low) & valid_y
+  work$.__y__ <- ifelse(valid_y, as.numeric(work[[outcome_col]]), 0)
+  work$.__grp__ <- ifelse(m1, "HIGH", ifelse(m0, "LOW", "OTHER"))
+
+  des <- make_wave_design(work)
+  des_pair <- subset(des, .__grp__ %in% c("HIGH", "LOW"))
+  by_obj <- svyby(~.__y__, ~.__grp__, des_pair, svymean, covmat = TRUE)
+  c_obj <- svycontrast(by_obj, quote(HIGH - LOW))
+
+  diff_pp <- as.numeric(coef(c_obj)[1]) * 100.0
+  se_pp   <- as.numeric(SE(c_obj)[1]) * 100.0
+  z_val   <- diff_pp / se_pp
+  p_val   <- 2.0 * (1.0 - pnorm(abs(z_val)))
+
+  p_h <- as.numeric(by_obj$`.__y__`[by_obj$`.__grp__` == "HIGH"]) * 100.0
+  p_l <- as.numeric(by_obj$`.__y__`[by_obj$`.__grp__` == "LOW"]) * 100.0
+
+  data.frame(
+    pct_high = round(p_h, 2), pct_low = round(p_l, 2),
+    diff_pp = round(diff_pp, 2), se_diff_pp = round(se_pp, 3),
+    ci_low_pp = round(diff_pp - 1.96 * se_pp, 2),
+    ci_high_pp = round(diff_pp + 1.96 * se_pp, 2),
+    z_stat = round(z_val, 3), p_value = p_val, stringsAsFactors = FALSE
+  )
+}
+
+PAL <- list(
+  blue = "#0072B2", orange = "#D55E00", green = "#009E73",
+  purple = "#CC79A7", amber = "#E69F00", sky = "#56B4E9",
+  grey = "#6B7280", dark = "#1F2937"
+)
+
+theme_pub <- function() {
+  theme_minimal(base_size = 11) +
+    theme(
+      panel.grid.minor = element_blank(),
+      panel.grid.major.x = element_blank(),
+      panel.grid.major.y = element_line(color = "#E5E7EB", linewidth = 0.5),
+      axis.line = element_line(color = "#444444", linewidth = 0.5),
+      plot.title = element_text(face = "bold", size = 11.5),
+      plot.subtitle = element_text(color = "#4B5563", size = 9.5),
+      plot.caption = element_text(color = "#6B7280", size = 8.5, hjust = 0),
+      legend.position = "bottom"
+    )
+}
+
+tabs <- load_tables(SQLITE_PATH)
+df_stu <- tabs$stu
+df_hh  <- tabs$hh
+df_agg <- tabs$agg
+df_formal <- df_stu %>% filter(in_track_a_formal == 1L)
+
+work <- df_formal %>%
+  mutate(
+    `_tier_smp` = as.integer(school_tier == "Junior_Secondary"),
+    `_tier_sma` = as.integer(school_tier == "Senior_General"),
+    `_tier_smk` = as.integer(school_tier == "Senior_Vocational"),
+    `_sector_swasta` = ifelse(is.na(school_sector), NA_real_, as.numeric(school_sector == "Swasta")),
+    `_dev_hp_only` = as.integer(device_tier == "HP_Only"),
+    `_dev_none` = as.integer(device_tier == "None"),
+    `_krt_sma_plus` = as.integer(krt_edu_cat %in% c("Senior_SMA_SMK", "Tertiary_Univ"))
+  )
+
+specs <- list(
+  list("Outcome Y1: Online Learning (%)", "online_learning", 100.0),
+  list("Outcome Y2: ICT Literacy R812 (%)", "ict_literacy", 100.0),
+  list("Wilayah: Perkotaan / Urban (%)", "r105_urban", 100.0),
+  list("Gender: Perempuan (%)", "female", 100.0),
+  list("Jenjang: SMP/MTs (%)", "_tier_smp", 100.0),
+  list("Jenjang: SMA/MA (%)", "_tier_sma", 100.0),
+  list("Jenjang: SMK/MAK (%)", "_tier_smk", 100.0),
+  list("Sektor: Sekolah Swasta (%, 2022-23)", "_sector_swasta", 100.0),
+  list("Perangkat: PC / Laptop / Tablet (%)", "has_computer_device", 100.0),
+  list("Perangkat: HP Saja (%)", "_dev_hp_only", 100.0),
+  list("Perangkat: Tidak Punya HP/PC (%)", "_dev_none", 100.0),
+  list("Internet: Menggunakan Internet (%)", "uses_internet", 100.0),
+  list("Internet di Rumah (%)", "internet_at_home", 100.0),
+  list("Internet di Sekolah (%)", "internet_at_school", 100.0),
+  list("Bantuan: KIP (%)", "has_kip", 100.0),
+  list("Bantuan: PIP (%)", "has_pip", 100.0),
+  list("KRT: Ijazah >= SMA/SMK (%)", "_krt_sma_plus", 100.0),
+  list("Usia Siswa (Mean Tahun)", "age", 1.0),
+  list("Pengeluaran per Kapita (Mean Rp)", "kapita", 1.0)
+)
+
+t1_rows <- list()
+for (sp in specs) {
+  lbl <- sp[[1]]; col <- sp[[2]]; sc <- sp[[3]]
+  for (yr in c(2020L, 2021L, 2022L, 2023L)) {
+    g <- work %>% filter(tahun == yr)
+    if (all(is.na(g[[col]]))) next
+    st <- svy_mean_ci(g, col, scale = sc)
+    t1_rows[[length(t1_rows) + 1L]] <- data.frame(
+      indikator = lbl, tahun = yr, n_sampel = st$n,
+      pop_terboboti = round(st$pop, 1), kish_n_eff = round(st$n_eff, 1),
+      est = round(st$est, 4), se = round(st$se, 4),
+      ci_low = round(st$ci_low, 4), ci_high = round(st$ci_high, 4),
+      stringsAsFactors = FALSE
+    )
+  }
+}
+df_t1 <- bind_rows(t1_rows)
+write.csv(df_t1, file.path(TABLES_DIR, "r_table1_weighted_descriptive_2020_2023.csv"), row.names = FALSE)
+
+wald_rows <- list()
+add_wald <- function(track, outcome, yr, cname, res_df) {
+  res_df$track <- track; res_df$outcome <- outcome; res_df$tahun <- yr; res_df$contrast <- cname
+  res_df %>% select(track, outcome, tahun, contrast, everything())
+}
+
+for (yr in c(2020L, 2021L, 2022L, 2023L)) {
+  g <- df_formal %>% filter(tahun == yr)
+  wald_rows[[length(wald_rows) + 1L]] <- add_wald("Track A", "online_learning", yr, "Urban vs Rural", svy_diff_wald_test(g, "online_learning", g$r105_urban == 1L, g$r105_urban == 0L))
+  wald_rows[[length(wald_rows) + 1L]] <- add_wald("Track A", "online_learning", yr, "SES Q5 vs Q1", svy_diff_wald_test(g, "online_learning", g$exp_quintile == 5L, g$exp_quintile == 1L))
+  wald_rows[[length(wald_rows) + 1L]] <- add_wald("Track A", "online_learning", yr, "PC/Laptop vs HP Only", svy_diff_wald_test(g, "online_learning", g$device_tier == "PC_Laptop_Tablet", g$device_tier == "HP_Only"))
+  wald_rows[[length(wald_rows) + 1L]] <- add_wald("Track A", "online_learning", yr, "Female vs Male", svy_diff_wald_test(g, "online_learning", g$female == 1L, g$female == 0L))
+}
+for (yr in c(2022L, 2023L)) {
+  g <- df_formal %>% filter(tahun == yr)
+  wald_rows[[length(wald_rows) + 1L]] <- add_wald("Track B", "ict_literacy", yr, "Urban vs Rural", svy_diff_wald_test(g, "ict_literacy", g$r105_urban == 1L, g$r105_urban == 0L))
+  wald_rows[[length(wald_rows) + 1L]] <- add_wald("Track B", "ict_literacy", yr, "SES Q5 vs Q1", svy_diff_wald_test(g, "ict_literacy", g$exp_quintile == 5L, g$exp_quintile == 1L))
+  wald_rows[[length(wald_rows) + 1L]] <- add_wald("Track B", "ict_literacy", yr, "PC/Laptop vs HP Only", svy_diff_wald_test(g, "ict_literacy", g$device_tier == "PC_Laptop_Tablet", g$device_tier == "HP_Only"))
+  wald_rows[[length(wald_rows) + 1L]] <- add_wald("Track B", "ict_literacy", yr, "Swasta vs Negeri", svy_diff_wald_test(g, "ict_literacy", g$school_sector == "Swasta", g$school_sector == "Negeri"))
+  wald_rows[[length(wald_rows) + 1L]] <- add_wald("Track B", "ict_literacy", yr, "SMK vs SMP", svy_diff_wald_test(g, "ict_literacy", g$school_tier == "Senior_Vocational", g$school_tier == "Junior_Secondary"))
+}
+df_wald <- bind_rows(wald_rows)
+write.csv(df_wald, file.path(TABLES_DIR, "r_table_eda_disparity_tests.csv"), row.names = FALSE)
+
+# Visualisasi r_eda_fig1..3 (lihat phases/fase_02_eda/r/01_eda_survey_weighted.R)
+tr_urb <- svy_subgroup_grid(df_formal, "online_learning", "r105_urban") %>%
+  mutate(Kelompok = ifelse(r105_urban == 1L, "Perkotaan (Urban)", "Perdesaan (Rural)"))
+tr_q <- svy_subgroup_grid(df_formal, "online_learning", "exp_quintile") %>%
+  filter(exp_quintile %in% c(1L, 5L)) %>%
+  mutate(Kelompok = ifelse(exp_quintile == 5L, "Q5 (Terkaya)", "Q1 (Termiskin)"))
+tr_a <- bind_rows(tr_q %>% select(tahun, Kelompok, pct, ci_low, ci_high),
+                  tr_urb %>% select(tahun, Kelompok, pct, ci_low, ci_high))
+
+p1a <- ggplot(tr_a, aes(x = tahun, y = pct, color = Kelompok, fill = Kelompok, linetype = Kelompok)) +
+  geom_ribbon(aes(ymin = ci_low, ymax = ci_high), alpha = 0.12, color = NA) +
+  geom_line(linewidth = 1.05) + geom_point(size = 2.4) +
+  scale_color_manual(values = c("Q5 (Terkaya)" = PAL$blue, "Q1 (Termiskin)" = PAL$orange, "Perkotaan (Urban)" = PAL$green, "Perdesaan (Rural)" = PAL$grey)) +
+  scale_fill_manual(values = c("Q5 (Terkaya)" = PAL$blue, "Q1 (Termiskin)" = PAL$orange, "Perkotaan (Urban)" = PAL$green, "Perdesaan (Rural)" = PAL$grey)) +
+  scale_linetype_manual(values = c("Q5 (Terkaya)" = "solid", "Q1 (Termiskin)" = "solid", "Perkotaan (Urban)" = "dashed", "Perdesaan (Rural)" = "dashed")) +
+  scale_y_continuous(limits = c(0, 100)) + scale_x_continuous(breaks = 2020:2023) +
+  labs(title = "A. Kesenjangan SES (Q5 vs Q1) & Kota-Desa (R)", x = NULL, y = "Online Learning Terboboti (%)") +
+  theme_pub()
+
+tr_dev <- svy_subgroup_grid(df_formal, "online_learning", "device_tier")
+p1b <- ggplot(tr_dev, aes(x = tahun, y = pct, color = device_tier, fill = device_tier)) +
+  geom_ribbon(aes(ymin = ci_low, ymax = ci_high), alpha = 0.12, color = NA) +
+  geom_line(linewidth = 1.1) + geom_point(size = 2.5) +
+  scale_color_manual(values = c("PC_Laptop_Tablet" = PAL$blue, "HP_Only" = PAL$amber, "None" = PAL$orange)) +
+  scale_fill_manual(values = c("PC_Laptop_Tablet" = PAL$blue, "HP_Only" = PAL$amber, "None" = PAL$orange)) +
+  scale_y_continuous(limits = c(0, 100)) + scale_x_continuous(breaks = 2020:2023) +
+  labs(title = "B. Kesenjangan Tier Perangkat TIK (R)", x = NULL, y = NULL, color = "Perangkat", fill = "Perangkat") +
+  theme_pub()
+
+fig1 <- (p1a | p1b) +
+  plot_annotation(
+    title = "Trajektori Pembelajaran Daring Siswa Menengah Formal di Jawa Barat (Track A, 2020-2023)",
+    caption = "Sumber: BPS RI, SUSENAS Maret 2020-2023 (N=28,556). Pita bayangan = 95% CI berbasis R survey::svydesign."
+  )
+ggsave(file.path(FIGURES_DIR, "r_eda_fig1_track_a_trends.png"), fig1, width = 13.5, height = 5.2, dpi = 300)
+
+df_tb <- df_formal %>% filter(in_track_b_formal == 1L) %>%
+  mutate(
+    q_both = as.integer(online_learning == 1L & ict_literacy == 1),
+    q_ol_only = as.integer(online_learning == 1L & ict_literacy == 0),
+    q_ict_only = as.integer(online_learning == 0L & ict_literacy == 1),
+    q_neither = as.integer(online_learning == 0L & ict_literacy == 0)
+  )
+quad_df <- bind_rows(lapply(c(2022L, 2023L), function(yr) {
+  g <- df_tb %>% filter(tahun == yr)
+  bind_rows(
+    data.frame(tahun = factor(yr), kuadran = "Both (OL=1 & ICT=1)", pct = svy_mean_ci(g, "q_both", scale = 100)$est),
+    data.frame(tahun = factor(yr), kuadran = "OL Only (OL=1, ICT=0)", pct = svy_mean_ci(g, "q_ol_only", scale = 100)$est),
+    data.frame(tahun = factor(yr), kuadran = "ICT Only (OL=0, ICT=1)", pct = svy_mean_ci(g, "q_ict_only", scale = 100)$est),
+    data.frame(tahun = factor(yr), kuadran = "Neither (OL=0 & ICT=0)", pct = svy_mean_ci(g, "q_neither", scale = 100)$est)
+  )
+}))
+quad_df$kuadran <- factor(quad_df$kuadran, levels = rev(c("Both (OL=1 & ICT=1)", "OL Only (OL=1, ICT=0)", "ICT Only (OL=0, ICT=1)", "Neither (OL=0 & ICT=0)")))
+
+p2a <- ggplot(quad_df, aes(x = tahun, y = pct, fill = kuadran)) +
+  geom_col(width = 0.52, color = "white") +
+  geom_text(aes(label = sprintf("%.1f%%", pct)), position = position_stack(vjust = 0.5), color = "white", fontface = "bold", size = 3.5) +
+  scale_fill_manual(values = c("Both (OL=1 & ICT=1)" = PAL$green, "OL Only (OL=1, ICT=0)" = PAL$sky, "ICT Only (OL=0, ICT=1)" = PAL$amber, "Neither (OL=0 & ICT=0)" = PAL$orange)) +
+  guides(fill = guide_legend(nrow = 2, byrow = TRUE)) +
+  labs(title = "A. Pergeseran Kuadran OL x ICT (R)", x = NULL, y = "Proporsi Siswa (%)", fill = NULL) +
+  theme_pub()
+
+ict_sub <- bind_rows(
+  svy_subgroup_grid(df_tb, "ict_literacy", "device_tier") %>% rename(sub = device_tier) %>% mutate(sub = paste("Perangkat:", sub)),
+  svy_subgroup_grid(df_tb, "ict_literacy", "exp_quintile") %>% filter(exp_quintile %in% c(1L, 5L)) %>% mutate(sub = ifelse(exp_quintile == 5L, "SES: Q5 Terkaya", "SES: Q1 Termiskin")) %>% select(-exp_quintile),
+  svy_subgroup_grid(df_tb, "ict_literacy", "school_tier") %>% rename(sub = school_tier) %>% mutate(sub = paste("Jenjang:", sub))
+)
+p2b <- ggplot(ict_sub, aes(x = reorder(sub, pct), y = pct, fill = factor(tahun))) +
+  geom_col(position = position_dodge(width = 0.72), width = 0.65) +
+  geom_errorbar(aes(ymin = ci_low, ymax = ci_high), position = position_dodge(width = 0.72), width = 0.22) +
+  coord_flip() +
+  scale_fill_manual(values = c("2022" = PAL$sky, "2023" = PAL$blue)) +
+  labs(title = "B. ICT Literacy menurut Perangkat, SES, & Jenjang (R)", x = NULL, y = "ICT Literacy (%, 95% CI)", fill = "Tahun") +
+  theme_pub()
+
+fig2 <- (p2a | p2b) + plot_layout(widths = c(1, 1.3)) +
+  plot_annotation(title = "Divergensi Pasca-Pandemi: Online Learning vs ICT Literacy (Track B, N=14,063)")
+ggsave(file.path(FIGURES_DIR, "r_eda_fig2_track_b_ict_divides.png"), fig2, width = 13.8, height = 5.4, dpi = 300)
+
+reg <- df_agg %>% filter(tahun %in% c(2022L, 2023L)) %>%
+  select(tahun, kode_bps, nama_wilayah_std, tipe_wilayah, weighted_ict_literacy_pct, weighted_pc_laptop_pct) %>%
+  pivot_wider(names_from = tahun, values_from = c(weighted_ict_literacy_pct, weighted_pc_laptop_pct)) %>%
+  mutate(delta_ict = weighted_ict_literacy_pct_2023 - weighted_ict_literacy_pct_2022,
+         arah = ifelse(delta_ict > 0, "Naik (4 wilayah)", "Turun (23 wilayah)"),
+         label = gsub("^KABUPATEN ", "Kab. ", gsub("^KOTA ", "Kota ", nama_wilayah_std))) %>%
+  arrange(weighted_ict_literacy_pct_2023)
+reg$label <- factor(reg$label, levels = reg$label)
+
+p3a <- ggplot(reg, aes(y = label)) +
+  geom_segment(aes(x = weighted_ict_literacy_pct_2022, xend = weighted_ict_literacy_pct_2023, yend = label, color = arah), linewidth = 1.0) +
+  geom_point(aes(x = weighted_ict_literacy_pct_2022), color = PAL$sky, size = 2.6) +
+  geom_point(aes(x = weighted_ict_literacy_pct_2023), color = PAL$blue, size = 3.0) +
+  scale_color_manual(values = c("Naik (4 wilayah)" = PAL$green, "Turun (23 wilayah)" = "#9CA3AF")) +
+  labs(title = "A. Perubahan ICT Literacy 27 Kab/Kota (2022 -> 2023)", x = "ICT Literacy Terboboti (%)", y = NULL, color = NULL) +
+  theme_pub()
+
+r_pear <- cor(reg$weighted_pc_laptop_pct_2023, reg$weighted_ict_literacy_pct_2023)
+p3b <- ggplot(reg, aes(x = weighted_pc_laptop_pct_2023, y = weighted_ict_literacy_pct_2023)) +
+  geom_point(aes(color = tipe_wilayah, shape = tipe_wilayah), size = 3.0, alpha = 0.9) +
+  geom_smooth(method = "lm", se = FALSE, linetype = "dashed", color = PAL$dark, linewidth = 0.9) +
+  scale_color_manual(values = c("KOTA" = PAL$blue, "KABUPATEN" = PAL$orange)) +
+  labs(title = sprintf("B. Korelasi PC/Laptop vs ICT 2023 (r = %.2f)", r_pear),
+       x = "Kepemilikan/Penggunaan PC/Laptop/Tablet 2023 (%)", y = "ICT Literacy 2023 (%)", color = NULL, shape = NULL) +
+  theme_pub()
+
+fig3 <- (p3a | p3b) + plot_layout(widths = c(1.3, 1.0)) +
+  plot_annotation(title = "Ketimpangan Spasial Antar-27 Kabupaten/Kota Jawa Barat (R survey + ggplot2)")
+ggsave(file.path(FIGURES_DIR, "r_eda_fig3_kabkota_27_disparity.png"), fig3, width = 14.5, height = 8.0, dpi = 300)
+```
+
+## Ringkasan Hasil Tervalidasi Fase 2
+
+```{r}
+#| label: phase2-results-preview
+#| eval: true
+
+t1_res   <- read.csv(file.path(TABLES_DIR, "r_table1_weighted_descriptive_2020_2023.csv"))
+wald_res <- read.csv(file.path(TABLES_DIR, "r_table_eda_disparity_tests.csv"))
+
+t1_res %>% filter(grepl("Outcome", indikator))
+wald_res %>% select(track, outcome, tahun, contrast, pct_high, pct_low, diff_pp, se_diff_pp, p_value)
+```
+
+![Trajektori Track A 2020–2023 (R)](../figures/r_eda_fig1_track_a_trends.png)
+
+![Kuadran & Determinan ICT Literacy Track B 2022–2023 (R)](../figures/r_eda_fig2_track_b_ict_divides.png)
+
+![Disparitas Spasial 27 Kab/Kota Jawa Barat (R)](../figures/r_eda_fig3_kabkota_27_disparity.png)
+
+---
+
+# Tahap 3 (Fase 3) — Pemodelan Multilevel 2-Level (`M0–M4`) & Benchmark Desain Survei
+
+## Deskripsi Proses (`modeling_utils.R`, `01_track_a_multilevel.R`, `02_track_b_ict_literacy.R`)
+
+1. **Persiapan Prediktor & Referensi (`prepare_analytic_data`):**
+   - Centering kontinu: `age_c = age - 15`, `hh_size_c = hh_size - 4`, `exp_quintile_c = exp_quintile - 3`.
+   - Kategori referensi: `Junior_Secondary` (`SMP/MTs`), `HP_Only`, `exp_quintile_f = 1` (termiskin), `Primary_SD` (KRT), `KABUPATEN`, `Negeri` (Track B).
+2. **Blok Model Bertahap (`M0` → `M4`):**
+   - `M0_Null`: `~ 1` (mengestimasi $\tau_0^2$, ICC $= \frac{\tau^2}{\tau^2 + \pi^2/3}$, dan MOR $= \exp(\sqrt{2\tau^2}\Phi^{-1}(0.75))$).
+   - `M1_Student_School`: Demografi siswa (`age_c`, `female`), jenjang (`school_tier`), sektor (`school_sector` pada Track B), serta bantuan sosial (`has_kip`, `has_pip`).
+   - `M2_Device_SES`: Menambah perangkat TIK (`device_tier`), `internet_at_home`, `exp_quintile_f`, pendidikan/gender KRT, dan `hh_size_c`.
+   - `M3_Context_Wave`: Menambah konteks wilayah (`r105_urban`, `tipe_wilayah`) dan efek tetap gelombang (`y2021`, `y2022`, `y2023` untuk Track A; `y2023` untuk Track B).
+   - `M4_Interactions`: Menambah interaksi lintas-waktu & lintas-spasial (`exp_quintile_c:y2021..y2023`, `exp_quintile_c:r105_urban`, `has_computer_device:y2021..y2023`).
+3. **Engine Estimasi & Benchmark:**
+   - `fit_glmm_ri_r()`: memakai bobot terskala klaster `weind_norm_kab` (*Carle 2009 Method A*) dengan `lme4::glmer` atau `mgcv::gam(..., s(kode_bps, bs = "re"), method = "REML")`, serta menghitung PCV terhadap `M0_Null`.
+   - `fit_design_survey_glm()`: mengestimasi benchmark *population-average* pada `M3_Context_Wave` dan `M4_Interactions` menggunakan `svydesign(ids = ~psu_wi1, strata = ~interaction(tahun, strata_code), weights = ~weind, nest = TRUE)` + `svyglm(..., family = quasibinomial())`.
+
+## Skrip Utilitas & Estimasi Track A + Track B
+
+```{r}
+#| label: phase3-modeling-full
+#| eval: false
+
+# ==============================================================================
+# Fase 3 (R Side-by-Side): Modeling Utilities, Track A, & Track B
+# ==============================================================================
+
+prepare_analytic_data <- function(track = "A", sqlite_path = SQLITE_PATH) {
+  flag_col <- if (toupper(track) == "A") "in_track_a_formal" else "in_track_b_formal"
+  con <- dbConnect(RSQLite::SQLite(), sqlite_path)
+  on.exit(dbDisconnect(con), add = TRUE)
+  df <- dbGetQuery(con, sprintf("SELECT * FROM fact_secondary_students WHERE %s = 1", flag_col))
+
+  yr_levels <- if (toupper(track) == "A") c("2020", "2021", "2022", "2023") else c("2022", "2023")
+  df <- df %>%
+    mutate(
+      kode_bps = factor(kode_bps),
+      age_c = age - 15.0,
+      hh_size_c = hh_size - 4.0,
+      exp_quintile_c = exp_quintile - 3.0,
+      y2021 = as.integer(tahun == 2021L),
+      y2022 = as.integer(tahun == 2022L),
+      y2023 = as.integer(tahun == 2023L),
+      school_tier = factor(school_tier, levels = c("Junior_Secondary", "Senior_General", "Senior_Vocational")),
+      device_tier = factor(device_tier, levels = c("HP_Only", "None", "PC_Laptop_Tablet")),
+      exp_quintile_f = factor(as.character(exp_quintile), levels = c("1", "2", "3", "4", "5")),
+      krt_edu_cat = factor(krt_edu_cat, levels = c("Primary_SD", "No_Primary", "Junior_SMP", "Senior_SMA_SMK", "Tertiary_Univ")),
+      tipe_wilayah = factor(tipe_wilayah, levels = c("KABUPATEN", "KOTA")),
+      tahun_f = factor(as.character(tahun), levels = yr_levels)
+    )
+  if (toupper(track) == "B") {
+    df$school_sector <- factor(df$school_sector, levels = c("Negeri", "Swasta"))
+  }
+  df
+}
+
+fit_design_survey_glm <- function(df, formula_obj) {
+  des <- svydesign(
+    ids = ~psu_wi1,
+    strata = ~interaction(tahun, strata_code),
+    weights = ~weind,
+    data = df,
+    nest = TRUE
+  )
+  fit <- svyglm(formula_obj, design = des, family = quasibinomial())
+  sm <- summary(fit)$coefficients
+  coef_df <- data.frame(
+    term = rownames(sm),
+    beta = sm[, "Estimate"],
+    se = sm[, "Std. Error"],
+    or = exp(sm[, "Estimate"]),
+    ci_low = exp(sm[, "Estimate"] - 1.96 * sm[, "Std. Error"]),
+    ci_high = exp(sm[, "Estimate"] + 1.96 * sm[, "Std. Error"]),
+    t_stat = sm[, "t value"],
+    p_value = sm[, "Pr(>|t|)"],
+    stringsAsFactors = FALSE
+  )
+  list(fit = fit, coef = coef_df)
+}
+
+fit_glmm_ri_r <- function(df, fixed_formula, weight_col = "weind_norm_kab") {
+  work <- df
+  work$.__w__ <- as.numeric(work[[weight_col]])
+  has_lme4 <- tryCatch(
+    isTRUE(suppressPackageStartupMessages(requireNamespace("lme4", quietly = TRUE))),
+    error = function(e) FALSE
+  )
+
+  if (has_lme4) {
+    re_formula <- update(fixed_formula, . ~ . + (1 | kode_bps))
+    fit <- suppressWarnings(lme4::glmer(
+      re_formula, data = work, family = binomial(link = "logit"), weights = .__w__,
+      control = lme4::glmerControl(optimizer = "bobyqa", optCtrl = list(maxfun = 2e5))
+    ))
+    sm <- summary(fit)$coefficients
+    coef_df <- data.frame(
+      term = rownames(sm), beta = sm[, 1], se = sm[, 2],
+      or = exp(sm[, 1]), ci_low = exp(sm[, 1] - 1.96 * sm[, 2]), ci_high = exp(sm[, 1] + 1.96 * sm[, 2]),
+      z_stat = sm[, 3], p_value = sm[, 4], stringsAsFactors = FALSE
+    )
+    tau2 <- as.numeric(lme4::VarCorr(fit)$kode_bps[1])
+    re <- lme4::ranef(fit, condVar = TRUE)$kode_bps
+    pv <- attr(re, "postVar")[1, 1, ]
+    ranef_df <- data.frame(
+      kode_bps = rownames(re), u_hat = round(re[, 1], 4), u_se = round(sqrt(pv), 4),
+      or_cluster = round(exp(re[, 1]), 4),
+      ci_low = round(exp(re[, 1] - 1.96 * sqrt(pv)), 4),
+      ci_high = round(exp(re[, 1] + 1.96 * sqrt(pv)), 4),
+      stringsAsFactors = FALSE
+    )
+    ll <- as.numeric(logLik(fit)); aic <- AIC(fit); bic <- BIC(fit)
+    conv_ok <- length(fit@optinfo$conv$lme4$messages) == 0
+    engine_name <- "lme4::glmer"
+  } else {
+    gam_formula <- update(fixed_formula, . ~ . + s(kode_bps, bs = "re"))
+    fit <- suppressWarnings(mgcv::gam(
+      gam_formula, data = work, family = binomial(link = "logit"),
+      weights = .__w__, method = "REML"
+    ))
+    pt <- summary(fit)$p.table
+    coef_df <- data.frame(
+      term = rownames(pt), beta = pt[, "Estimate"], se = pt[, "Std. Error"],
+      or = exp(pt[, "Estimate"]),
+      ci_low = exp(pt[, "Estimate"] - 1.96 * pt[, "Std. Error"]),
+      ci_high = exp(pt[, "Estimate"] + 1.96 * pt[, "Std. Error"]),
+      z_stat = pt[, "z value"], p_value = pt[, "Pr(>|z|)"],
+      stringsAsFactors = FALSE
+    )
+    vc <- suppressWarnings(mgcv::gam.vcomp(fit))
+    tau <- as.numeric(vc$all[1])
+    tau2 <- tau^2
+
+    re_idx <- grep("^s\\(kode_bps\\)\\.", names(coef(fit)))
+    stopifnot(length(re_idx) == nlevels(work$kode_bps))
+    u_hat <- as.numeric(coef(fit)[re_idx])
+    u_se  <- as.numeric(sqrt(diag(fit$Vp)[re_idx]))
+    ranef_df <- data.frame(
+      kode_bps = levels(work$kode_bps),
+      u_hat = round(u_hat, 4), u_se = round(u_se, 4),
+      or_cluster = round(exp(u_hat), 4),
+      ci_low = round(exp(u_hat - 1.96 * u_se), 4),
+      ci_high = round(exp(u_hat + 1.96 * u_se), 4),
+      stringsAsFactors = FALSE
+    )
+    ll <- as.numeric(logLik(fit)); aic <- AIC(fit); bic <- BIC(fit)
+    conv_ok <- isTRUE(fit$converged)
+    engine_name <- "mgcv::gam(bs='re')"
+  }
+
+  icc <- tau2 / (tau2 + (pi^2) / 3.0)
+  mor <- exp(sqrt(2.0 * tau2) * qnorm(0.75))
+  fit_stats <- data.frame(
+    n = nrow(work), n_clusters = nlevels(work$kode_bps), engine = engine_name,
+    converged = conv_ok, tau2 = round(tau2, 5), tau = round(sqrt(tau2), 5),
+    icc = round(icc, 5), mor = round(mor, 4),
+    ll = round(ll, 2), aic = round(aic, 2), bic = round(bic, 2),
+    stringsAsFactors = FALSE
+  )
+  list(fit = fit, coef = coef_df, fit_stats = fit_stats, ranef = ranef_df)
+}
+
+# --- TRACK A: Online Learning (2020-2023, N = 28,556) ---
+df_a <- prepare_analytic_data("A")
+specs_a <- list(
+  M0_Null = online_learning ~ 1,
+  M1_Student_School = online_learning ~ age_c + female + school_tier + has_kip + has_pip,
+  M2_Device_SES = online_learning ~ age_c + female + school_tier + has_kip + has_pip +
+    device_tier + internet_at_home + exp_quintile_f + krt_edu_cat + krt_female + hh_size_c,
+  M3_Context_Wave = online_learning ~ age_c + female + school_tier + has_kip + has_pip +
+    device_tier + internet_at_home + exp_quintile_f + krt_edu_cat + krt_female + hh_size_c +
+    r105_urban + tipe_wilayah + y2021 + y2022 + y2023,
+  M4_Interactions = online_learning ~ age_c + female + school_tier + has_kip + has_pip +
+    device_tier + internet_at_home + exp_quintile_f + krt_edu_cat + krt_female + hh_size_c +
+    r105_urban + tipe_wilayah + y2021 + y2022 + y2023 +
+    exp_quintile_c:y2021 + exp_quintile_c:y2022 + exp_quintile_c:y2023 +
+    exp_quintile_c:r105_urban +
+    has_computer_device:y2021 + has_computer_device:y2022 + has_computer_device:y2023
+)
+
+coef_a_list <- list(); fit_a_list <- list(); ranef_a_list <- list()
+tau2_null <- NULL
+for (nm in names(specs_a)) {
+  res <- fit_glmm_ri_r(df_a, specs_a[[nm]], weight_col = "weind_norm_kab")
+  if (is.null(tau2_null)) tau2_null <- res$fit_stats$tau2
+  pcv <- if (tau2_null > 0) (tau2_null - res$fit_stats$tau2) / tau2_null * 100.0 else 0.0
+  res$coef$model <- nm; res$coef$estimator <- res$fit_stats$engine
+  res$fit_stats$model <- nm; res$fit_stats$pcv_pct <- round(pcv, 2)
+  res$ranef$model <- nm
+  coef_a_list[[length(coef_a_list) + 1L]]   <- res$coef
+  fit_a_list[[length(fit_a_list) + 1L]]     <- res$fit_stats
+  ranef_a_list[[length(ranef_a_list) + 1L]] <- res$ranef
+}
+for (nm in c("M3_Context_Wave", "M4_Interactions")) {
+  sv <- fit_design_survey_glm(df_a, specs_a[[nm]])
+  sv$coef$model <- paste0(nm, "_SurveyGLM"); sv$coef$estimator <- "survey::svyglm"
+  coef_a_list[[length(coef_a_list) + 1L]] <- sv$coef
+}
+write.csv(bind_rows(coef_a_list),  file.path(TABLES_DIR, "r_track_a_coef.csv"), row.names = FALSE)
+write.csv(bind_rows(fit_a_list) %>% select(model, engine, everything()), file.path(TABLES_DIR, "r_track_a_fit.csv"), row.names = FALSE)
+write.csv(bind_rows(ranef_a_list), file.path(TABLES_DIR, "r_track_a_ranef.csv"), row.names = FALSE)
+
+# --- TRACK B: ICT Literacy & Online Learning (2022-2023, N = 14,063) ---
+df_b <- prepare_analytic_data("B")
+run_track_b <- function(outcome_col) {
+  mk <- function(rhs) as.formula(paste(outcome_col, "~", rhs))
+  specs <- list(
+    M0_Null = mk("1"),
+    M1_Student_School = mk("age_c + female + school_tier + school_sector + has_kip + has_pip"),
+    M2_Device_SES = mk("age_c + female + school_tier + school_sector + has_kip + has_pip + device_tier + internet_at_home + exp_quintile_f + krt_edu_cat + krt_female + hh_size_c"),
+    M3_Context_Wave = mk("age_c + female + school_tier + school_sector + has_kip + has_pip + device_tier + internet_at_home + exp_quintile_f + krt_edu_cat + krt_female + hh_size_c + r105_urban + tipe_wilayah + y2023"),
+    M4_Interactions = mk("age_c + female + school_tier + school_sector + has_kip + has_pip + device_tier + internet_at_home + exp_quintile_f + krt_edu_cat + krt_female + hh_size_c + r105_urban + tipe_wilayah + y2023 + exp_quintile_c:y2023 + exp_quintile_c:r105_urban + has_computer_device:y2023")
+  )
+  c_list <- list(); f_list <- list(); r_list <- list()
+  tau2_null <- NULL
+  for (nm in names(specs)) {
+    res <- fit_glmm_ri_r(df_b, specs[[nm]], weight_col = "weind_norm_kab")
+    if (is.null(tau2_null)) tau2_null <- res$fit_stats$tau2
+    pcv <- if (tau2_null > 0) (tau2_null - res$fit_stats$tau2) / tau2_null * 100.0 else 0.0
+    res$coef$outcome <- outcome_col; res$coef$model <- nm; res$coef$estimator <- res$fit_stats$engine
+    res$fit_stats$outcome <- outcome_col; res$fit_stats$model <- nm; res$fit_stats$pcv_pct <- round(pcv, 2)
+    res$ranef$outcome <- outcome_col; res$ranef$model <- nm
+    c_list[[length(c_list) + 1L]] <- res$coef
+    f_list[[length(f_list) + 1L]] <- res$fit_stats
+    r_list[[length(r_list) + 1L]] <- res$ranef
+  }
+  for (nm in c("M3_Context_Wave", "M4_Interactions")) {
+    sv <- fit_design_survey_glm(df_b, specs[[nm]])
+    sv$coef$outcome <- outcome_col; sv$coef$model <- paste0(nm, "_SurveyGLM"); sv$coef$estimator <- "survey::svyglm"
+    c_list[[length(c_list) + 1L]] <- sv$coef
+  }
+  list(coef = bind_rows(c_list), fit = bind_rows(f_list), ranef = bind_rows(r_list))
+}
+
+b_ict <- run_track_b("ict_literacy")
+b_ol  <- run_track_b("online_learning")
+write.csv(bind_rows(b_ict$coef, b_ol$coef), file.path(TABLES_DIR, "r_track_b_coef.csv"), row.names = FALSE)
+write.csv(bind_rows(b_ict$fit, b_ol$fit) %>% select(outcome, model, engine, everything()), file.path(TABLES_DIR, "r_track_b_fit.csv"), row.names = FALSE)
+write.csv(bind_rows(b_ict$ranef, b_ol$ranef), file.path(TABLES_DIR, "r_track_b_ranef.csv"), row.names = FALSE)
+```
+
+## Ringkasan Goodness-of-Fit & Komponen Varians (`M0–M4`)
+
+```{r}
+#| label: phase3-fit-preview
+#| eval: true
+
+read.csv(file.path(TABLES_DIR, "r_track_a_fit.csv"))
+read.csv(file.path(TABLES_DIR, "r_track_b_fit.csv"))
+```
+
+## Eksperimen Tambahan `glmmTMB` (`data/examples/quickstart_multilevel.R`)
+
+Sebagai pelengkap eksploratif terhadap pipeline utama Fase 3, berkas `data/examples/quickstart_multilevel.R` juga memuat implementasi `glmmTMB` yang menambahkan variabel kontekstual Level-2 (`kab_internet_cov_z`), *random slope* (`1 + internet_at_home | kode_bps`), perbandingan *weighted vs unweighted*, dan `marginaleffects::avg_slopes`. Catatan: paket `glmmTMB`, `broom.mixed`, `marginaleffects`, `modelsummary`, dan `performance` hanya dapat dimuat apabila tidak diblokir kebijakan DLL Windows lokal.
+
+```{r}
+#| label: phase3-quickstart-glmmtmb-exp
+#| eval: false
+
+library(glmmTMB)
+library(performance)
+library(broom.mixed)
+library(marginaleffects)
+library(modelsummary)
+
+con <- dbConnect(RSQLite::SQLite(), SQLITE_PATH)
+df_a_exp <- dbGetQuery(con, "SELECT * FROM fact_secondary_students WHERE in_track_a_formal = 1") %>%
+  mutate(
+    tahun_f     = factor(tahun, levels = c(2020, 2021, 2022, 2023)),
+    kode_bps    = factor(kode_bps),
+    school_tier = factor(school_tier, levels = c("Junior_Secondary", "Senior_General", "Senior_Vocational")),
+    device_tier = factor(device_tier, levels = c("None", "HP_Only", "PC_Laptop_Tablet")),
+    exp_quint_f = factor(exp_quintile),
+    krt_edu_cat = factor(krt_edu_cat, levels = c("No_Primary", "Primary_SD", "Junior_SMP", "Senior_SMA_SMK", "Tertiary_Univ")),
+    age_z       = as.numeric(scale(age))
+  ) %>%
+  group_by(kode_bps) %>%
+  mutate(
+    kab_internet_cov = weighted.mean(internet_at_home, w = weind, na.rm = TRUE),
+    kab_pc_cov       = weighted.mean(device_tier == "PC_Laptop_Tablet", w = weind, na.rm = TRUE)
+  ) %>%
+  ungroup() %>%
+  mutate(
+    kab_internet_cov_z = as.numeric(scale(kab_internet_cov)),
+    kab_pc_cov_z       = as.numeric(scale(kab_pc_cov))
+  )
+
+df_b_exp <- df_a_exp %>%
+  filter(in_track_b_formal == 1) %>%
+  mutate(
+    tahun_f       = factor(tahun, levels = c(2022, 2023)),
+    school_sector = factor(school_sector, levels = c("Negeri", "Swasta")),
+    age_z         = as.numeric(scale(age))
+  )
+dbDisconnect(con)
+
+ctrl <- glmmTMBControl(parallel = 4)
+m0_null <- glmmTMB(online_learning ~ 1 + (1 | kode_bps), data = df_a_exp, family = binomial("logit"), weights = weind_norm_kab, control = ctrl)
+m1_demo <- glmmTMB(online_learning ~ age_z + female + school_tier + r105_urban + tahun_f + (1 | kode_bps), data = df_a_exp, family = binomial("logit"), weights = weind_norm_kab, control = ctrl)
+m2_ses  <- glmmTMB(online_learning ~ age_z + female + school_tier + r105_urban + tahun_f + exp_quint_f + krt_edu_cat + has_pip + (1 | kode_bps), data = df_a_exp, family = binomial("logit"), weights = weind_norm_kab, control = ctrl)
+m3_ict  <- glmmTMB(online_learning ~ age_z + female + school_tier + r105_urban + tahun_f + exp_quint_f + krt_edu_cat + has_pip + device_tier + internet_at_home + internet_at_school + (1 | kode_bps), data = df_a_exp, family = binomial("logit"), weights = weind_norm_kab, control = ctrl)
+m4_inter <- glmmTMB(online_learning ~ age_z + female + school_tier + r105_urban + tahun_f + exp_quint_f + krt_edu_cat + has_pip + device_tier + internet_at_home + internet_at_school + exp_quint_f:tahun_f + (1 | kode_bps), data = df_a_exp, family = binomial("logit"), weights = weind_norm_kab, control = ctrl)
+m5_level2 <- glmmTMB(online_learning ~ age_z + female + school_tier + r105_urban + tahun_f + exp_quint_f + krt_edu_cat + has_pip + device_tier + internet_at_home + internet_at_school + exp_quint_f:tahun_f + kab_internet_cov_z + (1 | kode_bps), data = df_a_exp, family = binomial("logit"), weights = weind_norm_kab, control = ctrl)
+m6_rslope <- glmmTMB(online_learning ~ age_z + female + school_tier + r105_urban + tahun_f + exp_quint_f + krt_edu_cat + has_pip + device_tier + internet_at_home + internet_at_school + exp_quint_f:tahun_f + kab_internet_cov_z + (1 + internet_at_home | kode_bps), data = df_a_exp, family = binomial("logit"), weights = weind_norm_kab, control = ctrl)
+print(anova(m5_level2, m6_rslope))
+
+m_track_b <- glmmTMB(online_learning ~ age_z + female + school_tier + school_sector + device_tier + internet_at_home + internet_at_school + exp_quint_f + krt_edu_cat + has_pip + r105_urban + tahun_f + school_sector:tahun_f + (1 | kode_bps), data = df_b_exp, family = binomial("logit"), weights = weind_norm_kab, control = ctrl)
+m4_unweighted <- update(m4_inter, weights = NULL)
+print(performance::check_collinearity(m3_ict))
+print(avg_slopes(m4_inter, variables = c("device_tier", "internet_at_home", "internet_at_school", "r105_urban", "exp_quint_f"), wts = "weind_norm_kab"))
+```
+
+---
+
+# Tahap 4 (Fase 4) — Uji Diagnostik, 4 Sensitivitas, Tabel APA 7th, & Visualisasi Publikasi
+
+## Deskripsi Proses (`01_diagnostics_sensitivity.R` & `02_apa_tables_figures.R`)
+
+1. **Diagnostik Model (`01_diagnostics_sensitivity.R`):**
+   - **Multikolinearitas:** Matriks korelasi VIF (`diag(solve(cor(x_sub)))`) dan *Adjusted Generalized VIF* (`car::vif`).
+   - **Diskriminasi & Kalibrasi:** `mann_whitney_auc` (marginal & conditional ROC-AUC tanpa DLL `pROC`), `Tjur R2`, dan `Weighted Brier Score`.
+   - **4 Uji Sensitivitas Wajib pada `M3_Context_Wave`:**
+     - `S1_Trimmed_P99`: Bobot *winsorized P99* ternormalisasi klaster (`weind_trim_kab`).
+     - `S2_Typical_Age_11_19`: Subsampel usia sekolah menengah lazim 11–19 tahun (`is_typical_age_11_19 == 1`).
+     - `S3_All_Secondary_Incl_NonFormal`: Seluruh siswa menengah termasuk jalur non-formal/kesetaraan (`Paket B/C`, `SMPLB/SMLB`, `SPM`).
+     - `S4_Add_Internet_At_School`: Menambahkan kovariat `internet_at_school`.
+2. **Tabel APA 7th & Figur Publikasi (`02_apa_tables_figures.R`):**
+   - Menyusun `r_table2_apa_track_a.{csv,md}` & `r_table3_apa_track_b.{csv,md}` (OR `[95% CI]` + bintang signifikansi + statistik random effect/fit).
+   - **G-Computation Marginal Effects (`compute_gcomp_margins`):** Menggunakan `survey::svyglm` pada `M4_Interactions` dengan metode delta (`t(grad) %*% vcov %*% grad`) untuk menghasilkan `r_predicted_margins_track_a.csv` dan `r_fig4_predicted_margins.png`.
+   - **Caterpillar Plot 27 Kab/Kota (`r_fig5_caterpillar_27_kabkota.png`):** Mengklasifikasikan residu klaster $\exp(\hat{u}_j)$ menjadi *Overperforming (CI > 1)*, *Average*, dan *Lagging (CI < 1)*.
+
+## Skrip Lengkap Diagnostik & Sensitivitas (`01_diagnostics_sensitivity.R`)
+
+```{r}
+#| label: phase4-diagnostics-sensitivity
+#| eval: false
+
+canon_term <- function(x) {
+  vapply(strsplit(as.character(x), ":"), function(p) paste(sort(p), collapse = ":"), character(1))
+}
+
+mann_whitney_auc <- function(y_true, scores) {
+  y_bin <- as.integer(y_true)
+  n1 <- sum(y_bin == 1L); n0 <- sum(y_bin == 0L)
+  if (n1 == 0L || n0 == 0L) return(NA_real_)
+  r <- rank(scores, ties.method = "average")
+  (sum(r[y_bin == 1L]) - n1 * (n1 + 1.0) / 2.0) / (as.numeric(n1) * as.numeric(n0))
+}
+
+compute_vif_table <- function(fml, df) {
+  mm <- model.matrix(fml, data = df)
+  cols <- setdiff(colnames(mm), "(Intercept)")
+  if (length(cols) == 0L) return(list(max_vif = NA_real_, max_gvif = NA_real_, terms = data.frame()))
+  if (length(cols) == 1L) return(list(max_vif = 1.0, max_gvif = 1.0, terms = data.frame(term = cols, vif = 1.0, stringsAsFactors = FALSE)))
+  x_sub <- mm[, cols, drop = FALSE]
+  vifs <- diag(solve(cor(x_sub)))
+  rhs_terms <- attr(terms(fml), "term.labels")
+  max_gvif <- if (length(rhs_terms) >= 2L) {
+    tryCatch({
+      vt <- car::vif(lm(fml, data = df))
+      if (is.matrix(vt)) max(vt[, ncol(vt)]) else max(vt)
+    }, error = function(e) max(vifs))
+  } else max(vifs)
+  list(max_vif = as.numeric(max(vifs)), max_gvif = as.numeric(max_gvif),
+       terms = data.frame(term = cols, vif = round(as.numeric(vifs), 4), stringsAsFactors = FALSE))
+}
+
+# Gunakan specs_a dan run_track_b specs dari Tahap 3, evaluasi seluruh blok M0-M4:
+# (lihat implementasi lengkap di phases/fase_04_diagnostics_viz/r/01_diagnostics_sensitivity.R)
+evaluate_model_diagnostics <- function(df, track, outcome_col, specs, coef_df, fit_df, ranef_df) {
+  diag_rows <- list(); vif_rows <- list()
+  w_norm <- df$weind_norm_kab / sum(df$weind_norm_kab)
+  y <- as.numeric(df[[outcome_col]])
+  kode_chr <- as.character(df$kode_bps)
+
+  for (nm in names(specs)) {
+    fml <- specs[[nm]]
+    mm <- model.matrix(fml, data = df)
+    c_sub <- coef_df[coef_df$model == nm, ]
+    if ("outcome" %in% names(c_sub)) c_sub <- c_sub[c_sub$outcome == outcome_col, ]
+    c_sub$tc <- canon_term(c_sub$term)
+    beta_vec <- c_sub$beta[match(canon_term(colnames(mm)), c_sub$tc)]
+
+    r_sub <- ranef_df[ranef_df$model == nm, ]
+    if ("outcome" %in% names(r_sub)) r_sub <- r_sub[r_sub$outcome == outcome_col, ]
+    u_vec <- r_sub$u_hat[match(kode_chr, as.character(r_sub$kode_bps))]
+
+    eta_marg <- as.numeric(mm %*% beta_vec)
+    eta_cond <- eta_marg + u_vec
+    p_cond   <- plogis(eta_cond)
+
+    auc_m <- mann_whitney_auc(y, plogis(eta_marg))
+    auc_c <- mann_whitney_auc(y, p_cond)
+    tjur  <- mean(p_cond[y == 1]) - mean(p_cond[y == 0])
+    brier_w <- sum(w_norm * ((y - p_cond)^2))
+
+    vf <- compute_vif_table(fml, df)
+    if (nm %in% c("M3_Context_Wave", "M4_Interactions") && nrow(vf$terms) > 0) {
+      vt <- vf$terms; vt$track <- track; vt$outcome <- outcome_col; vt$model <- nm
+      vif_rows[[length(vif_rows) + 1L]] <- vt
+    }
+    f_sub <- fit_df[fit_df$model == nm, ]
+    if ("outcome" %in% names(f_sub)) f_sub <- f_sub[f_sub$outcome == outcome_col, ]
+    fr <- f_sub[1, ]
+
+    diag_rows[[length(diag_rows) + 1L]] <- data.frame(
+      track = track, outcome = outcome_col, model = nm,
+      n = fr$n, tau2 = fr$tau2, icc = fr$icc, mor = fr$mor, pcv_pct = fr$pcv_pct,
+      aic = fr$aic, bic = fr$bic,
+      max_vif = ifelse(is.na(vf$max_vif), NA_real_, round(vf$max_vif, 4)),
+      max_gvif_adj = ifelse(is.na(vf$max_gvif), NA_real_, round(vf$max_gvif, 4)),
+      auc_marginal = round(auc_m, 5), auc_conditional = round(auc_c, 5),
+      tjur_r2_cond = round(tjur, 5), brier_weighted = round(brier_w, 5),
+      stringsAsFactors = FALSE
+    )
+  }
+  list(diag = bind_rows(diag_rows), vif_terms = bind_rows(vif_rows))
+}
+
+# Uji Sensitivitas S1-S4 terhadap M3_Context_Wave untuk Track A dan Track B (ict_literacy & online_learning)
+# Lihat phases/fase_04_diagnostics_viz/r/01_diagnostics_sensitivity.R baris 152-253 untuk eksekusi penuh.
+```
+
+## Skrip Lengkap Tabel APA 7th & Figur Publikasi (`02_apa_tables_figures.R`)
+
+```{r}
+#| label: phase4-apa-tables-and-figures
+#| eval: false
+
+OKABE_BLUE <- "#0072B2"; OKABE_SKY <- "#56B4E9"; OKABE_ORANGE <- "#E69F00"
+OKABE_VERMILION <- "#D55E00"; OKABE_GREEN <- "#009E73"; SLATE_GREY <- "#6B7280"
+
+compute_gcomp_margins <- function(df_a) {
+  fml <- online_learning ~ age_c + female + school_tier + has_kip + has_pip +
+    device_tier + internet_at_home + exp_quintile_f + krt_edu_cat + krt_female + hh_size_c +
+    r105_urban + tipe_wilayah + y2021 + y2022 + y2023 +
+    exp_quintile_c:y2021 + exp_quintile_c:y2022 + exp_quintile_c:y2023 +
+    exp_quintile_c:r105_urban +
+    has_computer_device:y2021 + has_computer_device:y2022 + has_computer_device:y2023
+
+  sv <- fit_design_survey_glm(df_a, fml)
+  beta <- coef(sv$fit); vc <- vcov(sv$fit); trms <- delete.response(terms(sv$fit))
+  w <- df_a$weind; w_sum <- sum(w)
+
+  pred_margin <- function(cf) {
+    x_cf <- model.matrix(trms, data = cf)
+    p_cf <- plogis(as.numeric(x_cf %*% beta))
+    mean_p <- sum(w * p_cf) / w_sum
+    grad <- as.numeric(colSums(x_cf * (w * p_cf * (1.0 - p_cf))) / w_sum)
+    se_p <- sqrt(max(0.0, as.numeric(t(grad) %*% vc %*% grad)))
+    c(est = mean_p * 100.0, se = se_p * 100.0)
+  }
+
+  rows <- list(); years <- c(2020L, 2021L, 2022L, 2023L)
+  ses_lbl <- c("1" = "Q1 (Poorest)", "3" = "Q3 (Middle)", "5" = "Q5 (Richest)")
+  for (q in c("1", "3", "5")) {
+    for (yr in years) {
+      cf <- df_a %>% mutate(
+        exp_quintile_f = factor(q, levels = c("1", "2", "3", "4", "5")),
+        exp_quintile_c = as.numeric(q) - 3.0,
+        y2021 = as.integer(yr == 2021L), y2022 = as.integer(yr == 2022L), y2023 = as.integer(yr == 2023L)
+      )
+      pr <- pred_margin(cf)
+      rows[[length(rows) + 1L]] <- data.frame(
+        panel = "SES_x_Wave", group = unname(ses_lbl[[q]]), tahun = yr,
+        prob_pct = round(pr[["est"]], 2), se_pct = round(pr[["se"]], 3),
+        ci_low = round(pr[["est"]] - 1.96 * pr[["se"]], 2),
+        ci_high = round(pr[["est"]] + 1.96 * pr[["se"]], 2), stringsAsFactors = FALSE
+      )
+    }
+  }
+  dev_lbl <- c("PC_Laptop_Tablet" = "PC / Laptop / Tablet", "HP_Only" = "HP-Only")
+  for (dev in c("PC_Laptop_Tablet", "HP_Only")) {
+    for (yr in years) {
+      cf <- df_a %>% mutate(
+        device_tier = factor(dev, levels = c("HP_Only", "None", "PC_Laptop_Tablet")),
+        has_computer_device = as.integer(dev == "PC_Laptop_Tablet"),
+        y2021 = as.integer(yr == 2021L), y2022 = as.integer(yr == 2022L), y2023 = as.integer(yr == 2023L)
+      )
+      pr <- pred_margin(cf)
+      rows[[length(rows) + 1L]] <- data.frame(
+        panel = "Device_x_Wave", group = unname(dev_lbl[[dev]]), tahun = yr,
+        prob_pct = round(pr[["est"]], 2), se_pct = round(pr[["se"]], 3),
+        ci_low = round(pr[["est"]] - 1.96 * pr[["se"]], 2),
+        ci_high = round(pr[["est"]] + 1.96 * pr[["se"]], 2), stringsAsFactors = FALSE
+      )
+    }
+  }
+  bind_rows(rows)
+}
+# Lihat implementasi builder Tabel 2 & 3 APA 7th + ggplot fig4 & fig5 pada:
+# phases/fase_04_diagnostics_viz/r/02_apa_tables_figures.R
+```
+
+## Ringkasan Diagnostik, Sensitivitas, Margins, & Visualisasi Publikasi
+
+```{r}
+#| label: phase4-results-preview
+#| eval: true
+
+read.csv(file.path(TABLES_DIR, "r_diagnostics_vif_auc.csv")) %>%
+  select(track, outcome, model, max_vif, max_gvif_adj, auc_marginal, auc_conditional, tjur_r2_cond, brier_weighted)
+
+read.csv(file.path(TABLES_DIR, "r_sensitivity_summary.csv")) %>%
+  filter(term %in% c("device_tierPC_Laptop_Tablet", "internet_at_home", "exp_quintile_f5")) %>%
+  select(track, outcome, sensitivity, term, n, or, ci_low, ci_high, p_value)
+
+read.csv(file.path(TABLES_DIR, "r_predicted_margins_track_a.csv"))
+```
+
+![G-Computation Marginal Probabilities Track A (R)](../figures/r_fig4_predicted_margins.png)
+
+![Caterpillar Plot Random Intercepts 27 Kab/Kota (R)](../figures/r_fig5_caterpillar_27_kabkota.png)
+
+---
+
+# Tahap 5 (Fase 5) — Pre-Flight Manuscript QA Audit (`01_manuscript_qa_audit.R`)
+
+Chunk berikut menjalankan langsung audit Fase 5 untuk memastikan seluruh artefak Fase 1–4 lengkap, konvergen, paritas `Python ↔ R` tepat `0.000000`, VIF `< 5`, dan memeriksa kesiapan berkas draf di `manuscript/`:
+
+```{r}
+#| label: phase5-manuscript-qa-audit
+#| eval: true
+
+MS_DIR <- file.path(REPO_ROOT, "manuscript")
+req_files <- c(
+  "tables/table1_weighted_descriptive_2020_2023.csv",
+  "tables/table_eda_disparity_tests.csv",
+  "tables/py_track_a_fit.csv", "tables/r_track_a_fit.csv",
+  "tables/py_track_b_fit.csv", "tables/r_track_b_fit.csv",
+  "tables/py_diagnostics_vif_auc.csv", "tables/r_diagnostics_vif_auc.csv",
+  "tables/py_sensitivity_summary.csv", "tables/r_sensitivity_summary.csv",
+  "figures/py_fig4_predicted_margins.png", "figures/r_fig4_predicted_margins.png",
+  "figures/py_fig5_caterpillar_27_kabkota.png", "figures/r_fig5_caterpillar_27_kabkota.png"
+)
+missing <- req_files[!file.exists(file.path(REPO_ROOT, req_files))]
+
+checks <- list()
+checks[[1]] <- data.frame(
+  check_id = "QA1_Empirical_Artifacts",
+  status = ifelse(length(missing) == 0, "PASS", "WARN"),
+  detail = ifelse(length(missing) == 0, "All 14 Phase 2-4 Python & R outputs exist.",
+                  paste("Missing:", paste(missing, collapse = ", "))),
+  stringsAsFactors = FALSE
+)
+
+fit_names <- c("py_track_a_fit.csv", "r_track_a_fit.csv", "py_track_b_fit.csv", "r_track_b_fit.csv")
+fit_paths <- file.path(TABLES_DIR, fit_names)
+fit_paths <- fit_paths[file.exists(fit_paths)]
+non_conv <- character()
+for (fp in fit_paths) {
+  d <- read.csv(fp, stringsAsFactors = FALSE)
+  bad <- d[tolower(as.character(d$converged)) != "true", , drop = FALSE]
+  if (nrow(bad) > 0) non_conv <- c(non_conv, paste0(basename(fp), ":", paste(bad$model, collapse = ",")))
+}
+checks[[2]] <- data.frame(
+  check_id = "QA2_Model_Convergence",
+  status = ifelse(length(fit_paths) > 0 && length(non_conv) == 0, "PASS", "FAIL"),
+  detail = ifelse(length(non_conv) == 0,
+                  sprintf("All models across %d fit tables converged.", length(fit_paths)),
+                  paste("Non-converged:", paste(non_conv, collapse = "; "))),
+  stringsAsFactors = FALSE
+)
+
+py_a_path <- file.path(TABLES_DIR, "py_track_a_coef.csv")
+r_a_path  <- file.path(TABLES_DIR, "r_track_a_coef.csv")
+if (file.exists(py_a_path) && file.exists(r_a_path)) {
+  py_a <- read.csv(py_a_path, stringsAsFactors = FALSE) %>%
+    filter(model == "M3_Context_Wave_SurveyGLM") %>% select(term, py_beta = beta, py_or = or)
+  r_a <- read.csv(r_a_path, stringsAsFactors = FALSE) %>%
+    filter(model == "M3_Context_Wave_SurveyGLM") %>%
+    mutate(term_norm = case_when(
+      term == "(Intercept)" ~ "Intercept",
+      str_detect(term, "^(school_tier|device_tier|exp_quintile_f|krt_edu_cat|tipe_wilayah|school_sector)") ~
+        str_replace(term, "^(school_tier|device_tier|exp_quintile_f|krt_edu_cat|tipe_wilayah|school_sector)(.+)$", "\\1[T.\\2]"),
+      TRUE ~ term
+    )) %>% select(term_norm, r_beta = beta, r_or = or)
+  m <- inner_join(py_a, r_a, by = c("term" = "term_norm"))
+  max_b <- if (nrow(m) > 0) max(abs(m$py_beta - m$r_beta)) else NA_real_
+  max_o <- if (nrow(m) > 0) max(abs(m$py_or - m$r_or)) else NA_real_
+  checks[[length(checks) + 1L]] <- data.frame(
+    check_id = "QA3_Py_vs_R_SurveyGLM_Parity",
+    status = ifelse(!is.na(max_b) && max_b < 1e-3, "PASS", "WARN"),
+    detail = sprintf("Matched %d terms on M3 SurveyGLM; max |delta beta|=%.6f, max |delta OR|=%.6f", nrow(m), max_b, max_o),
+    stringsAsFactors = FALSE
+  )
+}
+
+r_vif_path <- file.path(TABLES_DIR, "r_diagnostics_vif_auc.csv")
+if (file.exists(r_vif_path)) {
+  vd <- read.csv(r_vif_path, stringsAsFactors = FALSE)
+  vd_main <- vd[vd$model != "M4_Interactions", , drop = FALSE]
+  mv <- max(vd_main$max_vif, na.rm = TRUE)
+  mg <- max(vd$max_gvif_adj, na.rm = TRUE)
+  checks[[length(checks) + 1L]] <- data.frame(
+    check_id = "QA4_Collinearity_VIF_Below_5",
+    status = ifelse(mv < 5.0 && mg < 5.0, "PASS", "WARN"),
+    detail = sprintf("Max main-effect VIF (M1-M3)=%.3f, max GVIF adj (M1-M4)=%.3f (threshold < 5.0).", mv, mg),
+    stringsAsFactors = FALSE
+  )
+}
+
+ms_files <- if (dir.exists(MS_DIR)) sort(list.files(MS_DIR, pattern = "\\.md$", full.names = TRUE)) else character()
+if (length(ms_files) == 0) {
+  checks[[length(checks) + 1L]] <- data.frame(
+    check_id = "QA5_Manuscript_Draft_Presence",
+    status = "PENDING",
+    detail = "No markdown draft files in manuscript/ yet. Pre-flight empirical checks complete; ready for Phase 5 prose drafting.",
+    stringsAsFactors = FALSE
+  )
+} else {
+  txt <- paste(vapply(ms_files, function(f) paste(readLines(f, warn = FALSE, encoding = "UTF-8"), collapse = "\n"), ""), collapse = "\n\n")
+  has_secs <- all(vapply(c("Introduction", "Method", "Result", "Discussion", "Conclusion", "Reference"),
+                         function(s) grepl(paste0("(?im)^\\s{0,3}#{1,3}\\s+.*", s), txt, perl = TRUE), logical(1)))
+  placeholders <- grepl("10\\.xxxx|\\[citation needed\\]|\\bTODO\\b|\\bTBD\\b|PLACEHOLDER", txt, ignore.case = TRUE)
+  checks[[length(checks) + 1L]] <- data.frame(
+    check_id = "QA5_IMRAD_And_Placeholders",
+    status = ifelse(has_secs && !placeholders, "PASS", "FAIL"),
+    detail = sprintf("IMRAD sections present=%s; placeholder tokens found=%s", has_secs, placeholders),
+    stringsAsFactors = FALSE
+  )
+}
+
+bind_rows(checks)
+```
+
+---
+
+# Checklist Menuju Submit Jurnal (*Informatics in Education*)
+
+1. **Olah Data & Validasi Empiris (`Fase 1–4`):** **Selesai** (`QA1–QA4 PASS`).
+2. **Kurasi Literatur & DOI (`research/literature-map.md`):** *Belum selesai* — lengkapi 20–30 paper inti dengan DOI terverifikasi (`https://doi.org/10.*`).
+3. **Penulisan Naskah IMRaD (`manuscript/draft_j2_t1.md`):** *Belum selesai* — susun draf *Results-first* dengan *Structured Abstract* (150–250 kata), bagian *Contribution and implications* ($\le 150$ kata), paritas angka terhadap `tables/`, dan frasa non-kausal.
+4. **Audit Ketat Prapenerbitan (`--strict`):** Jalankan `Rscript phases/fase_05_manuscript_audit/r/01_manuscript_qa_audit.R --strict` dan `python phases/fase_05_manuscript_audit/python/01_manuscript_qa_audit.py --strict` hingga seluruh `QA1–QA10` berstatus **PASS** sebelum submit.

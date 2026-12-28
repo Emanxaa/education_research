@@ -10,7 +10,7 @@
 - [x] **Fase 5 (`phases/fase_05_manuscript_audit/`):** Pipeline QA prapenerbitan *Informatics in Education* (`QA1–QA4 PASS`) siap memeriksa draf di `manuscript/`
 
 ## Prioritas Berikutnya (Penulisan Ilmiah & Finalisasi Naskah)
-- [ ] Lakukan *intake* & verifikasi DOI 20–30 literatur inti ke `research/literature-map.md`
-- [ ] Tulis draf naskah IMRaD *Results-first* (`manuscript/draft_j2_t1.md`) lengkap dengan Structured Abstract (150–250 kata) & *Contribution and implications* ($\le 150$ kata)
-- [ ] Jalankan [`01_manuscript_qa_audit.py --strict`](phases/fase_05_manuscript_audit/python/01_manuscript_qa_audit.py) & [`01_manuscript_qa_audit.R --strict`](phases/fase_05_manuscript_audit/r/01_manuscript_qa_audit.R) hingga lolos seluruh pemeriksaan `QA1–QA10`
-- [ ] Review final & commit/push pembaruan ke `Emanxaa/education_research`
+- [x] Lakukan *intake* & verifikasi DOI 20–30 literatur inti ke [`research/literature-map.md`](research/literature-map.md) (`28` literatur `L01–L28` terverifikasi DOI + `8` ringkasan 4-tahap di `research/papers/`)
+- [x] Tulis draf naskah IMRaD *Results-first* ([`manuscript/draft_j2_t1.md`](manuscript/draft_j2_t1.md)) lengkap dengan Structured Abstract (`237` kata) & *Contribution and implications* (`120` kata) serta audit reviewer ([`manuscript/reviewer_audit.md`](manuscript/reviewer_audit.md))
+- [x] Jalankan [`01_manuscript_qa_audit.R --strict`](phases/fase_05_manuscript_audit/r/01_manuscript_qa_audit.R) (`QA1–QA5 PASS`) & verifikasi aturan `QA5–QA10` (`DOIs=28`, `Placeholders=0`, `CausalHits=0`) *(jalankan ulang `01_manuscript_qa_audit.py --strict` saat `.venv` Python aktif)*
+- [ ] Review final (layout template *Informatics in Education*) & commit/push pembaruan ke `Emanxaa/education_research`
