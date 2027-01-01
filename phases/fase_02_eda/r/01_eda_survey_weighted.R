@@ -188,38 +188,38 @@ df_tb <- df_formal %>% filter(in_track_b_formal == 1L) %>%
 quad_df <- bind_rows(lapply(c(2022L, 2023L), function(yr) {
   g <- df_tb %>% filter(tahun == yr)
   bind_rows(
-    data.frame(tahun = factor(yr), kuadran = "Both (OL=1 & ICT=1)", pct = svy_mean_ci(g, "q_both", scale = 100)$est),
-    data.frame(tahun = factor(yr), kuadran = "OL Only (OL=1, ICT=0)", pct = svy_mean_ci(g, "q_ol_only", scale = 100)$est),
-    data.frame(tahun = factor(yr), kuadran = "ICT Only (OL=0, ICT=1)", pct = svy_mean_ci(g, "q_ict_only", scale = 100)$est),
-    data.frame(tahun = factor(yr), kuadran = "Neither (OL=0 & ICT=0)", pct = svy_mean_ci(g, "q_neither", scale = 100)$est)
+    data.frame(tahun = factor(yr), kuadran = "Both (OL=1 & ICT-L=1)", pct = svy_mean_ci(g, "q_both", scale = 100)$est),
+    data.frame(tahun = factor(yr), kuadran = "OL Only (OL=1, ICT-L=0)", pct = svy_mean_ci(g, "q_ol_only", scale = 100)$est),
+    data.frame(tahun = factor(yr), kuadran = "ICT-L Only (OL=0, ICT-L=1)", pct = svy_mean_ci(g, "q_ict_only", scale = 100)$est),
+    data.frame(tahun = factor(yr), kuadran = "Neither (OL=0 & ICT-L=0)", pct = svy_mean_ci(g, "q_neither", scale = 100)$est)
   )
 }))
-quad_df$kuadran <- factor(quad_df$kuadran, levels = rev(c("Both (OL=1 & ICT=1)", "OL Only (OL=1, ICT=0)", "ICT Only (OL=0, ICT=1)", "Neither (OL=0 & ICT=0)")))
+quad_df$kuadran <- factor(quad_df$kuadran, levels = rev(c("Both (OL=1 & ICT-L=1)", "OL Only (OL=1, ICT-L=0)", "ICT-L Only (OL=0, ICT-L=1)", "Neither (OL=0 & ICT-L=0)")))
 
 p2a <- ggplot(quad_df, aes(x = tahun, y = pct, fill = kuadran)) +
   geom_col(width = 0.52, color = "white") +
   geom_text(aes(label = sprintf("%.1f%%", pct)), position = position_stack(vjust = 0.5), color = "white", fontface = "bold", size = 3.5) +
-  scale_fill_manual(values = c("Both (OL=1 & ICT=1)" = PAL$green, "OL Only (OL=1, ICT=0)" = PAL$sky, "ICT Only (OL=0, ICT=1)" = PAL$amber, "Neither (OL=0 & ICT=0)" = PAL$orange)) +
+  scale_fill_manual(values = c("Both (OL=1 & ICT-L=1)" = PAL$green, "OL Only (OL=1, ICT-L=0)" = PAL$sky, "ICT-L Only (OL=0, ICT-L=1)" = PAL$amber, "Neither (OL=0 & ICT-L=0)" = PAL$orange)) +
   guides(fill = guide_legend(nrow = 2, byrow = TRUE)) +
-  labs(title = "A. Pergeseran Kuadran OL x ICT (R)", x = NULL, y = "Proporsi Siswa (%)", fill = NULL) +
+  labs(title = "A. OL x Structured ICT Learning Quadrants (R)", x = NULL, y = "Student Share (%)", fill = NULL) +
   theme_pub()
 
 ict_sub <- bind_rows(
-  svy_subgroup_grid(df_tb, "ict_literacy", "device_tier") %>% rename(sub = device_tier) %>% mutate(sub = paste("Perangkat:", sub)),
-  svy_subgroup_grid(df_tb, "ict_literacy", "exp_quintile") %>% filter(exp_quintile %in% c(1L, 5L)) %>% mutate(sub = ifelse(exp_quintile == 5L, "SES: Q5 Terkaya", "SES: Q1 Termiskin")) %>% select(-exp_quintile),
-  svy_subgroup_grid(df_tb, "ict_literacy", "school_tier") %>% rename(sub = school_tier) %>% mutate(sub = paste("Jenjang:", sub))
+  svy_subgroup_grid(df_tb, "ict_literacy", "device_tier") %>% rename(sub = device_tier) %>% mutate(sub = paste("Device:", sub)),
+  svy_subgroup_grid(df_tb, "ict_literacy", "exp_quintile") %>% filter(exp_quintile %in% c(1L, 5L)) %>% mutate(sub = ifelse(exp_quintile == 5L, "SES: Q5 Richest", "SES: Q1 Poorest")) %>% select(-exp_quintile),
+  svy_subgroup_grid(df_tb, "ict_literacy", "school_tier") %>% rename(sub = school_tier) %>% mutate(sub = paste("Tier:", sub))
 )
 p2b <- ggplot(ict_sub, aes(x = reorder(sub, pct), y = pct, fill = factor(tahun))) +
   geom_col(position = position_dodge(width = 0.72), width = 0.65) +
   geom_errorbar(aes(ymin = ci_low, ymax = ci_high), position = position_dodge(width = 0.72), width = 0.22) +
   coord_flip() +
   scale_fill_manual(values = c("2022" = PAL$sky, "2023" = PAL$blue)) +
-  labs(title = "B. ICT Literacy menurut Perangkat, SES, & Jenjang (R)", x = NULL, y = "ICT Literacy (%, 95% CI)", fill = "Tahun") +
+  labs(title = "B. Structured ICT Learning (R812) by Subgroup (R)", x = NULL, y = "Structured ICT Learning R812 (%, 95% CI)", fill = "Wave") +
   theme_pub()
 
 fig2 <- (p2a | p2b) +
   plot_layout(widths = c(1, 1.3)) +
-  plot_annotation(title = "Divergensi Pasca-Pandemi: Online Learning vs ICT Literacy (Track B, N=14,063)")
+  plot_annotation(title = "Post-Pandemic Divergence: Online Learning vs Structured ICT Learning (R812, Track B, N=14,063)")
 ggsave(file.path(FIGURES_DIR, "r_eda_fig2_track_b_ict_divides.png"), fig2, width = 13.8, height = 5.4, dpi = 300)
 
 # 6. Visualisasi 27 Kab/Kota (r_eda_fig3_kabkota_27_disparity.png)
@@ -237,7 +237,7 @@ p3a <- ggplot(reg, aes(y = label)) +
   geom_point(aes(x = weighted_ict_literacy_pct_2022), color = PAL$sky, size = 2.6) +
   geom_point(aes(x = weighted_ict_literacy_pct_2023), color = PAL$blue, size = 3.0) +
   scale_color_manual(values = c("Naik (4 wilayah)" = PAL$green, "Turun (23 wilayah)" = "#9CA3AF")) +
-  labs(title = "A. Perubahan ICT Literacy 27 Kab/Kota (2022 -> 2023)", x = "ICT Literacy Terboboti (%)", y = NULL, color = NULL) +
+  labs(title = "A. Structured ICT Learning (R812) Change, 27 Districts (2022 -> 2023)", x = "Weighted Structured ICT Learning R812 (%)", y = NULL, color = NULL) +
   theme_pub()
 
 r_pear <- cor(reg$weighted_pc_laptop_pct_2023, reg$weighted_ict_literacy_pct_2023)
@@ -245,8 +245,8 @@ p3b <- ggplot(reg, aes(x = weighted_pc_laptop_pct_2023, y = weighted_ict_literac
   geom_point(aes(color = tipe_wilayah, shape = tipe_wilayah), size = 3.0, alpha = 0.9) +
   geom_smooth(method = "lm", se = FALSE, linetype = "dashed", color = PAL$dark, linewidth = 0.9) +
   scale_color_manual(values = c("KOTA" = PAL$blue, "KABUPATEN" = PAL$orange)) +
-  labs(title = sprintf("B. Korelasi PC/Laptop vs ICT 2023 (r = %.2f)", r_pear),
-       x = "Kepemilikan/Penggunaan PC/Laptop/Tablet 2023 (%)", y = "ICT Literacy 2023 (%)", color = NULL, shape = NULL) +
+  labs(title = sprintf("B. PC/Laptop Access vs R812 in 2023 (r = %.2f)", r_pear),
+       x = "PC / Laptop / Tablet Use in 2023 (%)", y = "Structured ICT Learning R812 in 2023 (%)", color = NULL, shape = NULL) +
   theme_pub()
 
 fig3 <- (p3a | p3b) + plot_layout(widths = c(1.3, 1.0)) +

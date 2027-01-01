@@ -1,0 +1,42 @@
+project:
+  type: default
+  output-dir: .
+
+bibliography: references.bib
+link-citations: true
+
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    toc-location: left
+    number-sections: false
+    embed-resources: true
+    theme: none
+    css: academic.css
+    fig-align: center
+    tbl-cap-location: top
+    fig-cap-location: bottom
+  typst:
+    papersize: a4
+    margin:
+      x: 2.2cm
+      y: 2.2cm
+    fontsize: 10.5pt
+    mainfont: "Times New Roman"
+    toc: false
+    number-sections: false
+    fig-align: center
+    keep-typ: false
+    include-in-header:
+      text: |
+        #set par(justify: true, leading: 0.72em)
+        #show heading.where(level: 1): set text(size: 12pt, weight: "bold")
+        #show heading.where(level: 2): set text(size: 11pt, weight: "bold", style: "italic")
+        #show table: set text(size: 7.8pt)
+        #set table(inset: (x: 4pt, y: 3.5pt))
+  docx:
+    reference-doc: reference_academic.docx
+    toc: false
+    number-sections: false
+    fig-dpi: 300

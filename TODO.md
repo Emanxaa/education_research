@@ -1,16 +1,15 @@
 # Backlog & TODO — `J2-T1` (*Informatics in Education*)
 
-## Selesai (Fase 1 – Fase 5 Infrastruktur Side-by-Side `Python ↔ R`)
-- [x] Audit *crosswalk* SUSENAS Maret `2020–2023` & validasi PRD Master DB (`docs/prd_master_db_j2_t1_digital_learning_divide.md`)
-- [x] **Fase 1 (`phases/fase_01_data_engineering/`):** Implementasi berdampingan `Python` + `R` (`16/16 QA PASS`, lossless join RT, paritas `0.0 pp`) & wrapper root [`build_master_db.py`](build_master_db.py) / [`verify_master_db.py`](verify_master_db.py)
-- [x] Setup `.venv` via `uv` (`numpy`, `pandas`, `pydantic`, `scipy`, `statsmodels`, `matplotlib`, `seaborn`) + audit paket `R 4.6.1`
-- [x] **Fase 2 (`phases/fase_02_eda/`):** Notebook EDA Python + skrip paralel [`01_eda_survey_weighted.R`](phases/fase_02_eda/r/01_eda_survey_weighted.R) dengan paritas Tabel 1 & Uji Wald `0.000 pp`
-- [x] **Fase 3 (`phases/fase_03_modeling/`):** Estimasi bertahap `M0–M4` Track A & Track B menggunakan **AGHQ-15 + PSU Sandwich** (Python) & **`mgcv::gam` REML + `survey::svyglm`** (R) — konvergensi `100%` & `max |Δβ| SurveyGLM = 0.00000`
-- [x] **Fase 4 (`phases/fase_04_diagnostics_viz/`):** Diagnostik `VIF < 5` (`2.634`), `ROC-AUC`, `4` uji sensitivitas `S1–S4`, Tabel 2 & Tabel 3 APA 7th, `fig4` G-computation margins, & `fig5` caterpillar 27 Kab/Kota (`300 DPI`)
-- [x] **Fase 5 (`phases/fase_05_manuscript_audit/`):** Pipeline QA prapenerbitan *Informatics in Education* (`QA1–QA4 PASS`) siap memeriksa draf di `manuscript/`
+## Selesai (Fase 1 – Fase 5 + Revisi V1 `docs/` HTML/PDF)
+- [x] Fase 1–4 pipeline side-by-side `Python ↔ R` (`16/16 QA PASS`, `max |Δβ| SurveyGLM = 0.00000`, `S1–S4`)
+- [x] Verbatim BPS SUSENAS `2020–2023` crosswalk (`R812`, `R811_B→H`, `R610–R617`, `STRATA`)
+- [x] Track B G-computation predicted probabilities & AME (`Py↔R max |Δ| = 0.0000 pp`)
+- [x] Global Moran's I (Queen 27 Kab/Kota, aljabar matriks murni) + cek sensitivitas `mgcv MRF`
+- [x] Uji mekanisme tambahan `R811_K` (*digital content creation*, `N = 14,063`, `PC OR = 1.82***`)
+- [x] Regenerasi figur 300 DPI (`r_eda_fig1..3`, `r_fig4..5`) + figur baru `fig0_conceptual_framework_toc` & `r_fig6_track_b_predicted_margins`
+- [x] Revisi naskah v2 (`docs/manuscript_v2.qmd`), audit referensi 1:1 (`docs/references.bib`, `32/32`), response matrix (`35/35` poin)
+- [x] Render dual-format Quarto `docs/manuscript_v2.html` & `docs/manuscript_v2.pdf`
 
-## Prioritas Berikutnya (Penulisan Ilmiah & Finalisasi Naskah)
-- [x] Lakukan *intake* & verifikasi DOI 20–30 literatur inti ke [`research/literature-map.md`](research/literature-map.md) (`28` literatur `L01–L28` terverifikasi DOI + `8` ringkasan 4-tahap di `research/papers/`)
-- [x] Tulis draf naskah IMRaD *Results-first* ([`manuscript/draft_j2_t1.md`](manuscript/draft_j2_t1.md)) lengkap dengan Structured Abstract (`237` kata) & *Contribution and implications* (`120` kata) serta audit reviewer ([`manuscript/reviewer_audit.md`](manuscript/reviewer_audit.md))
-- [x] Jalankan [`01_manuscript_qa_audit.R --strict`](phases/fase_05_manuscript_audit/r/01_manuscript_qa_audit.R) (`QA1–QA5 PASS`) & verifikasi aturan `QA5–QA10` (`DOIs=28`, `Placeholders=0`, `CausalHits=0`) *(jalankan ulang `01_manuscript_qa_audit.py --strict` saat `.venv` Python aktif)*
-- [ ] Review final (layout template *Informatics in Education*) & commit/push pembaruan ke `Emanxaa/education_research`
+## Tindak Lanjut Opsional (Menunggu Instruksi User)
+- [ ] Review manual akhir naskah oleh peneliti sebelum submit ke *Informatics in Education*
+- [ ] Commit & push perubahan lokal ke `Emanxaa/education_research` (jika diminta user)

@@ -1,0 +1,86 @@
+body {
+  font-family: "Times New Roman", Times, Georgia, serif;
+  font-size: 12pt;
+  line-height: 1.6;
+  color: #111111;
+  text-align: justify;
+  background-color: #ffffff;
+}
+
+h1, h2, h3, h4, .title, .subtitle {
+  font-family: "Times New Roman", Times, serif;
+  color: #000000;
+  text-align: left;
+}
+
+h1.title {
+  font-size: 15pt;
+  font-weight: bold;
+  text-align: center;
+  margin-bottom: 0.4rem;
+}
+
+p.subtitle {
+  font-size: 12pt;
+  font-style: italic;
+  text-align: center;
+  color: #222222;
+  margin-bottom: 0.8rem;
+}
+
+h2 {
+  font-size: 13pt;
+  font-weight: bold;
+  margin-top: 1.5rem;
+  margin-bottom: 0.6rem;
+  border-bottom: none;
+}
+
+h3 {
+  font-size: 12pt;
+  font-weight: bold;
+  font-style: italic;
+  margin-top: 1.1rem;
+  margin-bottom: 0.45rem;
+}
+
+hr {
+  display: none;
+}
+
+code {
+  font-family: "Times New Roman", Times, serif;
+  font-size: inherit;
+  background: transparent;
+  color: inherit;
+  padding: 0;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10pt;
+  margin: 1rem 0;
+  border-top: 1.5pt solid #000000;
+  border-bottom: 1.5pt solid #000000;
+}
+
+thead th {
+  border-bottom: 0.75pt solid #000000;
+  font-weight: bold;
+  padding: 5px 6px;
+  background: transparent;
+}
+
+tbody td {
+  border: none;
+  padding: 4px 6px;
+}
+
+figcaption, .table-caption, caption {
+  font-family: "Times New Roman", Times, serif;
+  font-size: 10.5pt;
+  color: #111111;
+  text-align: left;
+  margin: 0.4rem 0;
+}

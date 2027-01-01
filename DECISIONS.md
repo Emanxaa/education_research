@@ -49,3 +49,17 @@ Catatan keputusan metodologis, arsitektur data, dan tata kelola repositori.
 - **Konteks:** Pada perangkat aktif, skrip `../data_penelitian_1/examples/quickstart_multilevel.R` diperbarui dengan eksperimen `glmmTMB` Tahap 1–6 (yang dapat dimuat di R `4.6.1` lokal), sementara salinan `master_j2_t1_digital_learning.sqlite` & `fact_household_context.csv.gz` lokal berasal dari rilis `2026-11-17` (`qa_audit_log = 13`), bukan hash `2026-11-21` pada metadata git `1853ab7`.
 - **Keputusan:** Menyalin `examples/quickstart_multilevel.R` terbaru ke `data/examples/quickstart_multilevel.R`, menyamakan `qa_audit_report.md`, serta meregenerasi `checksums_sha256.txt` dan `manifest.json` di kedua direktori agar seluruh 11 berkas identik dan 9/9 SHA-256 terverifikasi `MATCH`.
 - **Konsekuensi:** `quickstart_explore.py` / verifikasi SHA-256 konsisten pada kedua direktori; baris `install.packages(...)` pada `quickstart_multilevel.R` di-comment agar skrip aman dijalankan via `Rscript`.
+
+## [2026-12-30] ADR-011: Kunci Konstruk `R812` & Dokumentasi Structural Wording Shift `R811`
+- **Konteks:** Review substantif `REVISI_V0.txt` menyoroti bahwa `R812` mengukur partisipasi belajar TIK, bukan kompetensi objektif (*ICT literacy*), serta adanya risiko klaim *durability* dan *spatial heterogeneity*.
+- **Keputusan:** Berdasarkan inspeksi verbatim PDF resmi BPS `VSEN20.K–VSEN23.K`, `R812` dikunci sebagai **`structured ICT learning participation`** (formal/nonformal ber-kurikulum, non-otodidak; redaksi 2023 *diperluas* namun tetap turun `-9.15 pp`). Pergeseran `R811_B → R811_H` (`2021→2022`) didokumentasikan eksplisit di `tables/table_crosswalk_susenas_2020_2023.{csv,md}` dan `@tbl-crosswalk`.
+
+## [2026-12-30] ADR-012: Uji Spasial Global Moran's I Aljabar Matriks Murni & Sensitivitas `mgcv MRF`
+- **Konteks:** Kebijakan DLL Windows memblokir `spdep`/`sf` (`ADR-010`).
+- **Keputusan:** Mengimplementasikan Global Moran's I (matriks ketetanggaan Queen 27 Kab/Kota `config/jabar_queen_adjacency.json`, 9,999 permutasi, `seed=42`) dengan aljabar matriks murni di Python & R (`03_track_b_margins_moran.{py,R}`). Hasil: `Online learning` menunjukkan klasterisasi spasial signifikan (`Track A I=0.277, p=0.022`; `Track B I=0.462, p<0.001`), sedangkan **`R812` tidak signifikan (`I=0.095, p=0.320`)**. Cek sensitivitas `mgcv::gam(..., bs='mrf')` (`05_spatial_mrf_sensitivity.R`) mengonfirmasi stabilitas penuh seluruh OR inti (`|ΔOR| < 0.6%`).
+
+## [2026-12-30] ADR-013: Track B G-Computation Margins & Uji Mekanisme `R811_K`
+- **Keputusan:** Menambahkan probabilitas terprediksi & AME (delta-method 95% CI) untuk Track B (`Py↔R max |Δ| = 0.0000 pp`) serta uji pelengkap `R811_K` (*digital content creation*, `N=14,063`): `2023` `7.63%` PC vs `3.08%` HP (`OR = 1.82 [1.36, 2.43]***`), memperkuat penjelasan teoretis *material access*.
+
+## [2026-12-30] ADR-014: Single-Source Quarto Publication di `docs/` (HTML + Typst PDF)
+- **Keputusan:** Menggunakan `docs/manuscript_v2.qmd` + `docs/references.bib` (32 referensi terverifikasi, 0 orphan) + `docs/_quarto.yml` untuk merender ganda ke `docs/manuscript_v2.html` (`embed-resources: true`) dan `docs/manuscript_v2.pdf` (Typst).

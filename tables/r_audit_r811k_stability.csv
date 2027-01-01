@@ -1,0 +1,9 @@
+spec,term,n,events,or,ci_low,ci_high,p_value
+1_Full_TrackB_N14063,device_tierPC_Laptop_Tablet,14063,523,1.8157,1.3577,2.4284,5.87637577448143e-5
+1_Full_TrackB_N14063,internet_at_home,14063,523,2.9984,0.9225,9.7456,0.06792790717952414
+1_Full_TrackB_N14063,y2023,14063,523,2.1786,1.5578,3.0469,5.5029679716619525e-6
+2_DeviceUsersOnly_ExclNone,device_tierPC_Laptop_Tablet,13486,522,1.8421,1.3786,2.4613,3.66541354523282e-5
+2_DeviceUsersOnly_ExclNone,internet_at_home,13486,522,2.2081,0.9407,5.1827,0.06887930530378018
+2_DeviceUsersOnly_ExclNone,y2023,13486,522,2.2717,1.6288,3.1684,1.381597438169162e-6
+3_2023Only_DeviceUsersOnly,device_tierPC_Laptop_Tablet,6752,381,2.2124,1.5584,3.1408,9.34554812160593e-6
+3_2023Only_DeviceUsersOnly,internet_at_home,6752,381,1.955,0.7088,5.3919,0.19540512792094758

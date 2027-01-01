@@ -1,0 +1,33 @@
+section,tahun,group,n,est_pct,se_pct,ci_low,ci_high,p_value,note
+prevalence_wave,2022,All_Formal_Secondary,6982,2.03,0.26,1.52,2.53,NA,R survey::svymean TSL prevalence of R811_K
+prevalence_wave_device,2022,PC_Laptop_Tablet,1961,3.39,0.53,2.35,4.43,NA,R survey::svymean TSL prevalence of R811_K by device_tier
+prevalence_wave_device,2022,HP_Only,4773,1.47,0.25,0.97,1.96,NA,R survey::svymean TSL prevalence of R811_K by device_tier
+prevalence_wave_device,2022,None,248,2.06,2.03,-1.91,6.03,NA,R survey::svymean TSL prevalence of R811_K by device_tier
+prevalence_wave,2023,All_Formal_Secondary,7081,4.29,0.44,3.43,5.16,NA,R survey::svymean TSL prevalence of R811_K
+prevalence_wave_device,2023,PC_Laptop_Tablet,2176,7.63,1,5.68,9.58,NA,R survey::svymean TSL prevalence of R811_K by device_tier
+prevalence_wave_device,2023,HP_Only,4576,3.08,0.4,2.3,3.87,NA,R survey::svymean TSL prevalence of R811_K by device_tier
+prevalence_wave_device,2023,None,329,0,0,0,0,NA,R survey::svymean TSL prevalence of R811_K by device_tier
+m3_svyglm_or,2022-2023,(Intercept),14063,0.004691,0.605769,0.001431,0.015379,1.1996264635347451e-18,"beta=-5.362090; survey::svyglm M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_svyglm_or,2022-2023,age_c,14063,1.112883,0.047354,1.014241,1.221119,0.02395262501379662,"beta=0.106954; survey::svyglm M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_svyglm_or,2022-2023,female,14063,1.312145,0.121693,1.0337,1.665595,0.025638104808853212,"beta=0.271663; survey::svyglm M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_svyglm_or,2022-2023,school_tierSenior_General,14063,0.778925,0.196944,0.529485,1.145875,0.20464949661609336,"beta=-0.249841; survey::svyglm M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_svyglm_or,2022-2023,school_tierSenior_Vocational,14063,0.816936,0.228268,0.522254,1.277891,0.37578257566595763,"beta=-0.202195; survey::svyglm M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_svyglm_or,2022-2023,school_sectorSwasta,14063,1.009855,0.121058,0.796549,1.280281,0.9354390979778082,"beta=0.009807; survey::svyglm M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_svyglm_or,2022-2023,has_kip,14063,0.855662,0.197637,0.580859,1.260475,0.4303165557730838,"beta=-0.155880; survey::svyglm M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_svyglm_or,2022-2023,has_pip,14063,1.085422,0.190393,0.747366,1.576393,0.6668322719355539,"beta=0.081969; survey::svyglm M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_svyglm_or,2022-2023,device_tierNone,14063,0.850686,1.248574,0.073614,9.830529,0.896953454550191,"beta=-0.161713; survey::svyglm M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_svyglm_or,2022-2023,device_tierPC_Laptop_Tablet,14063,1.815744,0.148331,1.357666,2.42838,5.876375774480996e-5,"beta=0.596495; survey::svyglm M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_svyglm_or,2022-2023,internet_at_home,14063,2.998424,0.601393,0.922522,9.745619,0.06792790717952206,"beta=1.098087; survey::svyglm M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_svyglm_or,2022-2023,exp_quintile_f2,14063,1.151989,0.227129,0.738095,1.797978,0.5333472218605163,"beta=0.141490; survey::svyglm M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_svyglm_or,2022-2023,exp_quintile_f3,14063,1.51464,0.220478,0.983183,2.333375,0.05975154538248186,"beta=0.415178; survey::svyglm M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_svyglm_or,2022-2023,exp_quintile_f4,14063,1.393803,0.240126,0.870566,2.23152,0.1668051020130871,"beta=0.332036; survey::svyglm M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_svyglm_or,2022-2023,exp_quintile_f5,14063,2.154608,0.248714,1.3233,3.508151,0.0020383740478066917,"beta=0.767609; survey::svyglm M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_svyglm_or,2022-2023,krt_edu_catJunior_SMP,14063,1.080518,0.195373,0.736761,1.584665,0.6918474590092674,"beta=0.077441; survey::svyglm M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_svyglm_or,2022-2023,krt_edu_catNo_Primary,14063,1.100714,0.273476,0.644002,1.881319,0.7256885222843044,"beta=0.095959; survey::svyglm M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_svyglm_or,2022-2023,krt_edu_catSenior_SMA_SMK,14063,0.975594,0.210504,0.645781,1.47385,0.9065650889120567,"beta=-0.024709; survey::svyglm M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_svyglm_or,2022-2023,krt_edu_catTertiary_Univ,14063,0.864635,0.245155,0.534752,1.398019,0.5530159977399589,"beta=-0.145448; survey::svyglm M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_svyglm_or,2022-2023,krt_female,14063,0.650692,0.204322,0.435967,0.971175,0.03550570953117103,"beta=-0.429719; survey::svyglm M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_svyglm_or,2022-2023,hh_size_c,14063,0.865499,0.068257,0.757121,0.989392,0.03437626991660224,"beta=-0.144449; survey::svyglm M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_svyglm_or,2022-2023,r105_urban,14063,0.64133,0.203652,0.430258,0.955947,0.029216123554466594,"beta=-0.444212; survey::svyglm M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_svyglm_or,2022-2023,tipe_wilayahKOTA,14063,2.137522,0.208947,1.419225,3.219362,2.803012593323782e-4,"beta=0.759647; survey::svyglm M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_svyglm_or,2022-2023,y2023,14063,2.17861,0.171145,1.557751,3.04692,5.50296797166131e-6,"beta=0.778687; survey::svyglm M3 OR (est_pct=OR, se_pct=SE_beta)"

@@ -1,0 +1,8 @@
+check_id,status,detail
+QA11a_Zero_Durable_ICT_Claims,PASS,Flagged durable ICT literacy lines: none (0)
+QA11b_R812_Construct_Lint,PASS,Unqualified 'ICT literacy' lines: none (0)
+QA11c_Non_Causal_Wording,PASS,Unhedged causal wording lines: none (0)
+QA12_Reference_1to1_Audit,PASS,"Cited=30, Bib=30, Missing=[], Orphans=[]"
+QA13_Docs_Dual_Render_Integrity,PASS,"HTML=OK (5,121,718 B), PDF=OK (3,557,323 B), Unresolved xrefs=0"
+QA14_Section_Word_Counts,PASS,Abstract=247 words | Contribution=148 words
+QA15_Ground_Truth_N_Parity,PASS,"Track A 28,556=True, Track B 14,063=True"

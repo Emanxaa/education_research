@@ -1,0 +1,37 @@
+# Response-to-Reviewer Matrix V2 (`REVISI_V1.txt` → `revisi_v1_manuscript`)
+
+Pelacakan menyeluruh seluruh temuan P0–P2 pada `D:\JURNAL\RESED\REVISI_V1.txt`.
+
+| Prioritas | Isu Audit (`REVISI_V1.txt`) | Bukti & Perubahan Konkret pada Naskah `v1` |
+| :---: | :--- | :--- |
+| **P0** | Klaim tren `online learning` 2020–2023 menggabungkan `R811_B` dan `R811_H` (*inverted-U* / *contraction*) | Dipisahkan eksplisit di Abstrak, `@tbl-desc` (baris terpisah `R811_B` vs `R811_H`), `@fig-q1-2` (label panel `a–b R811_B` vs `c–d R811_H`), §2.2, §3.1, §4.4, & §5. Ditambah uji sensitivitas *period-split* (`2020–2021` vs `2022–2023`) di `tables/r_audit_track_a_period_and_ame.csv`. |
+| **P0** | Interpretasi Moran's I pada `u_0j` (shrinkage, $n=27$, ketidakpastian, sensitivitas matriks bobot) | Dijelaskan di §2.4 bahwa Moran's I dihitung pada *conditional modes* ($\hat{u}_{0j}$) yang mengalami *shrinkage*; dilaporkan `SD` & `median SE` di §3.4 & `@tbl-supp`; ditambah sensitivitas **3 matriks bobot** (`Queen`, `kNN-4`, `Inv-Dist`) di `tables/r_moran_weights_sensitivity.csv`; dikunci frasa *"no statistically significant evidence of global spatial autocorrelation was detected"* untuk `R812` (`@fig-q1-5c`, §3.4, §4.2, §5). |
+| **P0** | Ketidakcocokan OR `4.88` (Track A) vs AME `+22.3 pp` (Track B) & *"exact same Track B cohort"* | Dipisahkan ketat per track: Abstrak & Track B memasangkan `OR = 2.85` dengan `AME = +22.3 pp`; §3.2 memasangkan Track A `OR = 4.88` dengan **Track A pooled AME = `+31.99 pp`** (`r_audit_track_a_period_and_ame.csv`). *"Cohort"* diganti *"same analytic sample definition"*. |
+| **P0** | Ketidakkonsistenan notasi signifikansi `SMK/MAK` (`*` vs `***`) & istilah *"residuals"* untuk $\hat{u}_{0j}$ | Notasi `SMK/MAK` disamakan menjadi `*OR* = 1.38 [1.21, 1.58]***`; istilah *"residuals"* pada $\hat{u}_{0j}$ diganti konsisten menjadi ***"estimated district random intercepts"***; Abstrak diperbaiki dari *"district variance was spatially clustered"* menjadi *"estimated district random intercepts showed positive spatial autocorrelation"*. |
+| **P0** | `R811_K` (*rare events* `2.03%`/`4.29%` & sel `None = 0` di 2023) | Dilaporkan jumlah kejadian *unweighted* (`523 / 14,063`; `None` hanya `1` di 2022 dan `0` di 2023) + uji stabilitas di `tables/r_audit_r811k_stability.csv`: mengecualikan `None` (`n = 13,486`, `OR = 1.84***`) & 2023-only (`OR = 2.21***`). |
+| **P1** | Penajaman kontribusi teoretis & kerangka konseptual 4 konstruk | Kontribusi utama dikunci pada **multidimensionalitas akses digital** (*connectivity* vs *material access* → hasil belajar berbeda); Pendahuluan disusun eksplisit di atas 4 konstruk (*connectivity access*, *material access*, *structured ICT learning*, *productive digital activity*). |
+| **P1** | Pembuka literatur & penjelasan bobot Carle / `mgcv` vs `AGHQ-15` | Referensi pembuka AI SD (`bagdonaite2025`) & CS mahasiswa (`charytanowicz2023`) dihapus dari Pendahuluan & `references.bib` (`30/30` sitasi 1:1, `0` *orphan*). Target estimand Carle Method A, pencegahan distorsi varians Level-2, serta perbedaan aproksimasi `mgcv` REML vs `AGHQ-15` dijelaskan eksplisit di §2.4. |
+| **P1/P2** | Klaim mekanisme perangkat (*computer affordance*) & M4 interaksi | §4.1 memisahkan tegas **(a) Empirical findings**, **(b) Theoretical interpretation**, & **(c) Untested mechanisms**. §3.2 & catatan `@tbl-tracka` menegaskan `M4 OR = 2.39` adalah efek kondisional di tahun referensi 2020. |
+| **P2** | Judul, kepadatan Abstrak, & pengurangan pengulangan angka | Judul diperhalus (*"A Multilevel Analysis of Factors Associated with..."*); nama paket statistik dihapus dari Abstrak; pengulangan angka di Diskusi & Kesimpulan dipangkas. |
+
+
+## Independent Reviewer Audit Polish (Zero-Reanalysis Refinement)
+
+| Prioritas | Temuan Independent Reviewer Audit | Perbaikan Komunikasi & Presisi Metodologis (`manuscript_v2.qmd`) |
+| :---: | :--- | :--- |
+| **1 (Kritis)** | Tautologi pengukuran `R807` (*computer use*) ↔ `R812` & *skip logic* `R808` (`R810_A` ↔ `R811_B/H`) | Dijelaskan eksplisit di §2.3 & §4.4 bahwa `R807` mengukur *penggunaan* komputer di lokasi mana pun (termasuk lab sekolah), dan `R810_A` serta `R811_B/H` berbagi gerbang *skip* `R808` (sedangkan `R812` ditanyakan ke semua siswa); klaim dibatasi pada profil asosiasi kondisional tingkat populasi. |
+| **2 (Kritis)** | *Pooling* `R811_B + R811_H` di Tabel 4 (`tbl-tracka`) mencampur perubahan perilaku & redaksi | Ditambahkan catatan eksplisit di §3.2 & catatan kaki `@tbl-tracka` bahwa efek utama `Wave 2022/2023` dan interaksi `PC × Wave 2022/2023` tercampur dengan perubahan redaksi 2022, sehingga `SurveyGLM` *period-split* (`2020–2021` vs `2022–2023`) menjadi rujukan spesifik-rezim. |
+| **3 (Mayor)** | Diskrepansi SE GLMM vs `SurveyGLM` (`Q5`, `Female`) & klaim *"divergent spatial regimes"* | §2.4 & §4.4 menegaskan `survey::svyglm` sebagai tolok ukur signifikansi desain survei; §3.3 melaporkan eksplisit atenuasi `Q5` (`R812`: `1.35***` → `1.21` NS) dan `Female` (`R811_H`: `1.09*` → `1.08` NS). Frasa *"divergent spatial regimes"* diganti menjadi *"exploratory district-level spatial heterogeneity"* dengan penekanan sensitivitas bobot (`Queen`/`kNN-4` vs `Inv-Dist`) dan keterbatasan kuasa statistik `n = 27`. |
+| **4 (Mayor)** | Anomali penurunan kumulatif `R812` (`−9.15 pp` umum; `−17.33 pp` SMK/MAK) | §4.1 membahas tiga penjelasan terukur: (1) pergantian kohort siswa masuk yang terdampak penutupan lab 2020–2021, (2) pengetatan instruksi lapangan 2023 (*exclude self-taught*), dan (3) efek konteks kuesioner pasca penurunan `R811_H`. |
+| **5 (Minor)** | Abstrak `251` kata, redundansi *Contribution*, & baris `PC × Wave 2021` hilang di Tabel 4 | Abstrak dipangkas menjadi `<= 240` kata; *Contribution* ditulis ulang menonjolkan 3 kontribusi non-tautologis (*post-pandemic detachment*, *compositional sorting R611*, dan *heterogenitas spasial eksploratif*); baris `PC/Laptop × Wave 2021` (`0.71**` / `0.83`) ditambahkan ke `@tbl-tracka`. |
+
+
+## Final Claim Calibration (Adversarial Review Alignment)
+
+| Poin | Temuan Adversarial | Kalibrasi Final (`manuscript_v2.qmd`) |
+| :---: | :--- | :--- |
+| **1** | Label *"post-pandemic detachment"* tanpa definisi operasional & literatur | Diganti menjadi *"post-reopening rise in dual non-participation"* (definisi operasional: siswa yang tidak melaporkan pembelajaran daring maupun TIK terstruktur, `19.51% → 39.42%`) di *Contribution* & keterangan `@fig-q1-2`. |
+| **2** | Label *"compositional sorting"* tanpa bukti ID sekolah | Diganti menjadi *"attenuation of raw public–private differences after socioeconomic and device adjustment"* di *Contribution* & subjudul §4.2. |
+| **3** | Penjelasan penurunan `R812` terkesan kesimpulan empiris | Ditandai eksplisit di §4.1 sebagai *"unexplained post-reopening drop that could reflect three untested rival hypotheses (none of which can be empirically adjudicated within SUSENAS microdata)"*. |
+| **4** | Bingkai `SurveyGLM` vs `GLMM` (*non-collapsibility* / validasi satu arah) | Dikoreksi di §2.4, §3.3, & §4.4 sebagai sensitivitas inferensial lintas kerangka pemodelan karena perbedaan *estimand* (*cluster-specific* vs *population-average*), implementasi bobot survei, dan pendekatan estimasi varians. |
+| **5** | Inkonsistensi *"dominated"* / *"decisive"* / *"reveal why"* | Diselaraskan di Abstrak & §4.1 menjadi bahasa asosiasi kondisional (*"showed the largest conditional association with"* / *"align with"*). |

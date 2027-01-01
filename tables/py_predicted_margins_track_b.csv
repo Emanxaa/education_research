@@ -1,0 +1,57 @@
+outcome,metric_type,factor,level,est_pct,se_pct,ci_low,ci_high
+ict_literacy,predicted_prob,device_tier,HP_Only,40.0923,0.9066,38.3154,41.8693
+ict_literacy,predicted_prob,device_tier,PC_Laptop_Tablet,66.6402,1.3388,64.0162,69.2642
+ict_literacy,predicted_prob,device_tier,None,24.7553,3.0411,18.7948,30.7158
+ict_literacy,ame_pp,device_tier,PC_Laptop_Tablet - HP_Only,26.5479,1.5613,23.4877,29.608
+ict_literacy,ame_pp,device_tier,None - HP_Only,-15.337,3.0798,-21.3733,-9.3007
+ict_literacy,predicted_prob,internet_at_home,No (0),42.5075,2.1321,38.3286,46.6863
+ict_literacy,predicted_prob,internet_at_home,Yes (1),47.6567,0.7688,46.1499,49.1635
+ict_literacy,ame_pp,internet_at_home,Yes - No,5.1492,2.2046,0.8282,9.4702
+ict_literacy,predicted_prob,exp_quintile_f,Q1,43.4681,1.4082,40.708,46.2282
+ict_literacy,predicted_prob,exp_quintile_f,Q2,45.5425,1.2219,43.1476,47.9375
+ict_literacy,predicted_prob,exp_quintile_f,Q3,48.3564,1.3656,45.6799,51.0329
+ict_literacy,predicted_prob,exp_quintile_f,Q4,52.0409,1.5239,49.0541,55.0277
+ict_literacy,predicted_prob,exp_quintile_f,Q5,47.6525,1.781,44.1618,51.1432
+ict_literacy,ame_pp,exp_quintile_f,Q5 - Q1,4.1844,2.3569,-0.4352,8.804
+ict_literacy,predicted_prob,school_tier,Junior_Secondary,44.1691,1.1187,41.9764,46.3618
+ict_literacy,predicted_prob,school_tier,Senior_General,49.8028,1.2773,47.2994,52.3063
+ict_literacy,predicted_prob,school_tier,Senior_Vocational,52.4245,1.6486,49.1933,55.6557
+ict_literacy,ame_pp,school_tier,Senior_General - Junior_Secondary,5.6337,1.7855,2.1342,9.1333
+ict_literacy,ame_pp,school_tier,Senior_Vocational - Junior_Secondary,8.2554,2.1061,4.1274,12.3834
+ict_literacy,predicted_prob,school_sector,Negeri,46.9966,0.8671,45.2971,48.6961
+ict_literacy,predicted_prob,school_sector,Swasta,47.458,1.0673,45.366,49.55
+ict_literacy,ame_pp,school_sector,Swasta - Negeri,0.4614,1.2285,-1.9465,2.8693
+ict_literacy,predicted_prob,device_tier_x_wave,HP_Only_2022,45.185,1.1783,42.8755,47.4945
+ict_literacy,predicted_prob,device_tier_x_wave,PC_Laptop_Tablet_2022,71.359,1.4577,68.5018,74.2162
+ict_literacy,predicted_prob,device_tier_x_wave,None_2022,28.7281,3.4241,22.0169,35.4394
+ict_literacy,predicted_prob,device_tier_x_wave,HP_Only_2023,35.1691,1.2176,32.7827,37.5555
+ict_literacy,predicted_prob,device_tier_x_wave,PC_Laptop_Tablet_2023,62.0831,1.5865,58.9735,65.1926
+ict_literacy,predicted_prob,device_tier_x_wave,None_2023,20.9154,2.7899,15.4473,26.3836
+online_learning,predicted_prob,device_tier,HP_Only,48.9585,0.8452,47.3019,50.6151
+online_learning,predicted_prob,device_tier,PC_Laptop_Tablet,55.8701,1.2539,53.4124,58.3277
+online_learning,predicted_prob,device_tier,None,17.7452,3.7142,10.4653,25.0251
+online_learning,ame_pp,device_tier,PC_Laptop_Tablet - HP_Only,6.9116,1.4585,4.053,9.7702
+online_learning,ame_pp,device_tier,None - HP_Only,-31.2133,3.8162,-38.6929,-23.7336
+online_learning,predicted_prob,internet_at_home,No (0),29.7032,2.1979,25.3953,34.0111
+online_learning,predicted_prob,internet_at_home,Yes (1),52.0254,0.7507,50.554,53.4968
+online_learning,ame_pp,internet_at_home,Yes - No,22.3222,2.3451,17.7259,26.9185
+online_learning,predicted_prob,exp_quintile_f,Q1,47.8838,1.3883,45.1628,50.6048
+online_learning,predicted_prob,exp_quintile_f,Q2,48.5711,1.2514,46.1183,51.024
+online_learning,predicted_prob,exp_quintile_f,Q3,50.7523,1.3027,48.199,53.3056
+online_learning,predicted_prob,exp_quintile_f,Q4,51.7718,1.4136,49.0012,54.5424
+online_learning,predicted_prob,exp_quintile_f,Q5,52.8042,1.6226,49.6238,55.9845
+online_learning,ame_pp,exp_quintile_f,Q5 - Q1,4.9204,2.2389,0.5321,9.3086
+online_learning,predicted_prob,school_tier,Junior_Secondary,49.13,1.0367,47.0981,51.1618
+online_learning,predicted_prob,school_tier,Senior_General,50.7226,1.3103,48.1546,53.2907
+online_learning,predicted_prob,school_tier,Senior_Vocational,52.4108,1.5697,49.3343,55.4874
+online_learning,ame_pp,school_tier,Senior_General - Junior_Secondary,1.5927,1.8022,-1.9396,5.125
+online_learning,ame_pp,school_tier,Senior_Vocational - Junior_Secondary,3.2809,1.9817,-0.6033,7.165
+online_learning,predicted_prob,school_sector,Negeri,49.5164,0.806,47.9367,51.0961
+online_learning,predicted_prob,school_sector,Swasta,51.0839,1.0853,48.9568,53.2111
+online_learning,ame_pp,school_sector,Swasta - Negeri,1.5676,1.2462,-0.8751,4.0102
+online_learning,predicted_prob,device_tier_x_wave,HP_Only_2022,65.0779,1.0656,62.9893,67.1665
+online_learning,predicted_prob,device_tier_x_wave,PC_Laptop_Tablet_2022,71.7018,1.3251,69.1046,74.299
+online_learning,predicted_prob,device_tier_x_wave,None_2022,26.9635,5.3072,16.5614,37.3657
+online_learning,predicted_prob,device_tier_x_wave,HP_Only_2023,33.3606,1.1535,31.0997,35.6215
+online_learning,predicted_prob,device_tier_x_wave,PC_Laptop_Tablet_2023,40.5819,1.5553,37.5334,43.6304
+online_learning,predicted_prob,device_tier_x_wave,None_2023,8.7556,2.213,4.4182,13.093

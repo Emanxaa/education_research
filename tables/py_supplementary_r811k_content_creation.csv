@@ -1,0 +1,33 @@
+section,tahun,group,n,est_pct,se_pct,ci_low,ci_high,p_value,note
+prevalence_wave,2022,All_Formal_Secondary,6982,2.03,0.26,1.52,2.53,,Survey-weighted TSL prevalence of R811_K (Digital Content Creation)
+prevalence_wave_device,2022,PC_Laptop_Tablet,1961,3.39,0.53,2.35,4.43,,Survey-weighted TSL prevalence of R811_K by device_tier
+prevalence_wave_device,2022,HP_Only,4773,1.47,0.25,0.97,1.96,,Survey-weighted TSL prevalence of R811_K by device_tier
+prevalence_wave_device,2022,None,248,2.06,2.03,0.0,6.03,,Survey-weighted TSL prevalence of R811_K by device_tier
+prevalence_wave,2023,All_Formal_Secondary,7081,4.29,0.44,3.43,5.16,,Survey-weighted TSL prevalence of R811_K (Digital Content Creation)
+prevalence_wave_device,2023,PC_Laptop_Tablet,2176,7.63,1.0,5.68,9.58,,Survey-weighted TSL prevalence of R811_K by device_tier
+prevalence_wave_device,2023,HP_Only,4576,3.08,0.4,2.3,3.87,,Survey-weighted TSL prevalence of R811_K by device_tier
+prevalence_wave_device,2023,None,329,0.0,0.0,0.0,0.0,,Survey-weighted TSL prevalence of R811_K by device_tier
+m3_clusterglm_or,2022-2023,Intercept,14063,0.004691,0.605754,0.001431,0.015378,0.0,"beta=-5.362090; ClusterGLM M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_clusterglm_or,2022-2023,school_tier[T.Senior_General],14063,0.778925,0.197016,0.52941,1.146037,0.20475259180774152,"beta=-0.249841; ClusterGLM M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_clusterglm_or,2022-2023,school_tier[T.Senior_Vocational],14063,0.816936,0.227965,0.522565,1.277131,0.3751019238667195,"beta=-0.202195; ClusterGLM M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_clusterglm_or,2022-2023,school_sector[T.Swasta],14063,1.009855,0.121193,0.796339,1.28062,0.9355073710126729,"beta=0.009807; ClusterGLM M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_clusterglm_or,2022-2023,device_tier[T.None],14063,0.850686,1.248962,0.073558,9.838009,0.8969797596060205,"beta=-0.161713; ClusterGLM M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_clusterglm_or,2022-2023,device_tier[T.PC_Laptop_Tablet],14063,1.815744,0.148378,1.35754,2.428605,5.8173992560472954e-05,"beta=0.596495; ClusterGLM M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_clusterglm_or,2022-2023,exp_quintile_f[T.2],14063,1.151989,0.227488,0.737575,1.799245,0.5339638608459176,"beta=0.141490; ClusterGLM M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_clusterglm_or,2022-2023,exp_quintile_f[T.3],14063,1.51464,0.220653,0.982846,2.334174,0.05989234777966801,"beta=0.415178; ClusterGLM M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_clusterglm_or,2022-2023,exp_quintile_f[T.4],14063,1.393803,0.240284,0.870297,2.232211,0.167018577561739,"beta=0.332036; ClusterGLM M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_clusterglm_or,2022-2023,exp_quintile_f[T.5],14063,2.154608,0.249103,1.322292,3.510824,0.0020596636577152605,"beta=0.767609; ClusterGLM M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_clusterglm_or,2022-2023,krt_edu_cat[T.No_Primary],14063,1.100714,0.273229,0.644314,1.880405,0.7254340838965097,"beta=0.095959; ClusterGLM M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_clusterglm_or,2022-2023,krt_edu_cat[T.Junior_SMP],14063,1.080518,0.195686,0.736311,1.585635,0.6922960927402806,"beta=0.077441; ClusterGLM M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_clusterglm_or,2022-2023,krt_edu_cat[T.Senior_SMA_SMK],14063,0.975594,0.210896,0.645284,1.474984,0.9067331546869837,"beta=-0.024709; ClusterGLM M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_clusterglm_or,2022-2023,krt_edu_cat[T.Tertiary_Univ],14063,0.864635,0.245621,0.534264,1.399295,0.5537401884677413,"beta=-0.145448; ClusterGLM M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_clusterglm_or,2022-2023,tipe_wilayah[T.KOTA],14063,2.137522,0.209215,1.418478,3.221056,0.0002823992539717768,"beta=0.759647; ClusterGLM M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_clusterglm_or,2022-2023,age_c,14063,1.112883,0.047422,1.014106,1.221282,0.02410969990985623,"beta=0.106954; ClusterGLM M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_clusterglm_or,2022-2023,female,14063,1.312145,0.121819,1.033445,1.666005,0.025743556837930726,"beta=0.271663; ClusterGLM M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_clusterglm_or,2022-2023,has_kip,14063,0.855662,0.197463,0.581056,1.260046,0.42987192986541967,"beta=-0.155880; ClusterGLM M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_clusterglm_or,2022-2023,has_pip,14063,1.085422,0.190328,0.747461,1.576192,0.666705370239284,"beta=0.081969; ClusterGLM M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_clusterglm_or,2022-2023,internet_at_home,14063,2.998424,0.601086,0.923078,9.739747,0.06772400228223918,"beta=1.098087; ClusterGLM M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_clusterglm_or,2022-2023,krt_female,14063,0.650692,0.204268,0.436013,0.971073,0.0354043308831149,"beta=-0.429719; ClusterGLM M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_clusterglm_or,2022-2023,hh_size_c,14063,0.865499,0.068299,0.757059,0.989473,0.03443417720438369,"beta=-0.144449; ClusterGLM M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_clusterglm_or,2022-2023,r105_urban,14063,0.64133,0.204373,0.429651,0.957298,0.0297400120521345,"beta=-0.444212; ClusterGLM M3 OR (est_pct=OR, se_pct=SE_beta)"
+m3_clusterglm_or,2022-2023,y2023,14063,2.17861,0.171764,1.555861,3.05062,5.802326424442228e-06,"beta=0.778687; ClusterGLM M3 OR (est_pct=OR, se_pct=SE_beta)"

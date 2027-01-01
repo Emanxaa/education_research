@@ -324,11 +324,11 @@ mk_cat_plot <- function(d, ttl) {
 }
 
 p5a <- mk_cat_plot(ra, sprintf("A. Track A Online Learning 2020-23 (ICC=%.3f, MOR=%.2f)", fa$icc, fa$mor))
-p5b <- mk_cat_plot(rb, sprintf("B. Track B ICT Literacy 2022-23 (ICC=%.3f, MOR=%.2f)", fb$icc, fb$mor))
+p5b <- mk_cat_plot(rb, sprintf("B. Track B Structured ICT Learning R812 2022-23 (ICC=%.3f, MOR=%.2f)", fb$icc, fb$mor))
 
 fig5 <- (p5a | p5b) + plot_layout(guides = "collect") + plot_annotation(
-  title = "Unexplained Spatial Heterogeneity Across 27 West Java Districts/Cities (M3 Random Intercepts, R)",
-  theme = theme(plot.title = element_text(face = "bold", size = 12.8, hjust = 0.5))
+  title = "Between-District Residual Heterogeneity Across 27 West Java Districts/Cities (M3 Random Intercepts, R)",
+  theme = theme(plot.title = element_text(face = "bold", size = 12.2, hjust = 0.5))
 ) & theme(legend.position = "bottom")
 ggsave(file.path(FIGURES_DIR, "r_fig5_caterpillar_27_kabkota.png"), fig5, width = 14.5, height = 8.2, dpi = 300, bg = "white")
 

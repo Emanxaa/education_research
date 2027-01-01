@@ -1,0 +1,260 @@
+---
+title: "Post-Pandemic Divergence in Digital Learning: A Multilevel Analysis of Factors Associated with Online Learning and Structured ICT Learning Participation Among Secondary Students in West Java"
+subtitle: "Sub-National Evidence from Complex-Survey SUSENAS Data (March 2020–2023)"
+date: "2026-12-30"
+bibliography: references.bib
+link-citations: true
+---
+
+## Abstract
+
+**Problem and aim:** Emergency remote schooling expanded mobile internet access, yet how post-pandemic digital learning participation differs across connectivity and device tiers remains unclear. Using four SUSENAS waves (March 2020–2023), this study examines multilevel factors associated with online learning and structured ICT learning participation (formal or non-formal, excluding self-taught learning) among West Java secondary students.
+
+**Approach:** Linked household and individual modules covered 28,556 formal secondary students across 27 districts/cities in Track A (2020–2023) and 14,063 in Track B (2022–2023). Accounting for survey strata, clusters, and Carle-scaled weights, we estimated two-level logistic models, population-average benchmarks, counterfactual marginal probabilities, multi-matrix Global Moran's I tests, and a digital content creation check (R811_K).
+
+**Findings:** Learning-related internet use (R811_B) rose from 55.46% (2020) to 81.05% (2021), whereas consistently worded online learning (R811_H) fell from 66.04% (2022) to 34.80% (2023); structured ICT learning (R812) also dropped from 51.84% to 42.69% despite broadened 2023 wording. In Track B, home internet showed the largest conditional association with online learning (*OR* = 2.85; AME = +22.3 pp), whereas PC/laptop/tablet use showed the largest conditional association with R812 (*OR* = 3.14; AME = +26.5 pp) and R811_K (*OR* = 1.82). District random intercepts showed positive global spatial autocorrelation for Track B online learning, weight-sensitive clustering in Track A, and no significant autocorrelation for R812.
+
+**Conclusions:** Distinct infrastructures align with distinct learning outcomes, informing targeted computer provisioning and district-level informatics policy in West Java.
+
+## Contribution and implications
+
+This study advances digital-divide scholarship in three ways beyond basic internet-access comparisons. First, it documents a pronounced post-reopening rise in dual non-participation: West Java secondary students reporting neither online nor structured ICT learning doubled from 19.51% (2022) to 39.42% (2023), while 65.07% remained smartphone-only users in 2023. Second, it demonstrates attenuation of raw public–private differences after socioeconomic and device adjustment: raw private-school advantages in structured ICT learning (54.79% vs. 49.82%) attenuate to non-significance (*OR* = 1.04) once household expenditure and student device access are controlled. Third, it pairs distinct infrastructure–outcome alignments—distinguishing home-internet connectivity from PC/laptop/tablet use while transparently accounting for questionnaire skip logic—with exploratory district-level spatial heterogeneity across West Java's 27 districts/cities (53.58 pp spread in 2023 R812). These findings inform targeted school-laboratory and household computer provisioning aligned with SDG 4.4 and 4.5.
+
+## 1. Introduction
+
+Emergency school closures during COVID-19 accelerated mobile internet adoption globally while exposing structural inequalities across socioeconomic strata and geographic regions [@bonal2020; @andrew2020; @goudeau2021]. Within secondary education, international assessments and meta-analyses consistently document persistent socioeconomic gradients in student information and communication technology (ICT) literacy [@scherer2019; @fraillon2020; @senkbeil2023], while classroom studies show that middle-school digital literacy underpins students' programming and computational thinking self-efficacy [@gumus2024]. Yet empirical evidence on how post-pandemic digital learning participation evolved after schools reopened—and whether widespread smartphone connectivity sustains structured ICT learning in middle-income settings—remains limited.
+
+From a development-policy perspective, equitable digital learning connects directly to United Nations Sustainable Development Goal (SDG) 4, particularly Target 4.4 (increasing youth and adults with relevant technical and ICT skills, monitored via Indicator 4.4.1), Target 4.5 (eliminating socioeconomic and geographic disparities), and Target 4.a (providing inclusive, adequately equipped learning environments) [@uis2024sdg4]. Conceptually, our inquiry follows a four-stage Theory of Change: (1) household and school digital infrastructure enables (2) opportunities for online learning and structured ICT study, which in turn support (3) objective digital competency development (SDG 4.4.1), ultimately fostering (4) equitable educational and economic pathways (SDG 4.5). This study directly observes Stages 1 and 2 only; Stages 3 and 4 represent theoretical implications requiring performance-based testing and longitudinal evaluation beyond household survey microdata.
+
+To move beyond descriptive background, our conceptual framework integrates four distinct constructs from digital divide and material-access scholarship [@hargittai2002; @scheerder2017; @vandeur2019; @pearce2013; @gonzales2016]: (1) *connectivity access* (home internet availability supporting remote attendance), (2) *material access* (functional differences between personal computers/laptops/tablets and smartphone-only access), (3) *structured ICT learning participation* (formal school or non-formal curriculum-based ICT study), and (4) *productive digital activity* (such as digital content creation). @napoli2014 theorized an emerging "mobile internet underclass," arguing that small screens, constrained input interfaces, and limited software environments restrict smartphone-dependent users from engaging in complex productive tasks. Crucially, self-reported participation indicators are not equivalent to objective performance-based ICT literacy assessments [@siddiq2016; @aesaert2017]. Accordingly, we operationalize Statistics Indonesia's (BPS RI) R812 indicator strictly as structured ICT learning participation rather than a direct measure of second-level digital competence.
+
+Indonesia offers a compelling sub-national setting for testing whether connectivity and material device access align differently across digital learning activities. Indonesia did not participate in IEA ICILS 2018 [@fraillon2020], and prior domestic studies using Indonesia's National Socio-Economic Survey (SUSENAS) either analyzed general household internet access [@setyanti2025], relied on inter-provincial aggregate tables without multilevel modeling [@zaini2026], or sampled university students [@halim2025; @sunan2023]. Focusing on West Java—Indonesia's most populous province comprising 27 administrative districts and cities (*Kabupaten* and *Kota*)—we examine formal secondary students (SMP/MTs, SMA/MA, and SMK/MAK) where formal informatics curricula and vocational specialization operate (without claiming secondary schooling is universally more critical than primary or tertiary levels, which lie outside our sample).
+
+![Conceptual Framework & Theory of Change mapping measured SUSENAS 2020–2023 constructs (RQ1–RQ4) against unmeasured long-term SDG 4 outcomes.](figures/fig0_conceptual_framework_toc.png){#fig-toc width="98%"}
+
+As illustrated in @fig-toc, this study addresses four linked research questions—where "associated factors" explicitly denote non-causal statistical associations estimated from repeated cross-sectional data:
+
+1. **RQ1 (Post-Pandemic Patterns):** How did survey-weighted proportions of learning-related internet use (R811_B, 2020–2021), online learning participation (R811_H, 2022–2023), and structured ICT learning participation (R812, 2022–2023) evolve across waves?
+2. **RQ2 (Infrastructure Divergence):** How do connectivity access (home internet) and material access (PC/laptop/tablet vs. HP-only vs. none) differ in their statistical associations (odds ratios and adjusted marginal probabilities) with online learning versus structured ICT learning participation?
+3. **RQ3 (Socioeconomic and Educational Stratification):** How strongly do household expenditure quintiles, urban–rural residence, school tier (SMP/MTs, SMA/MA, SMK/MAK), and school sector (Public vs. Private) associate with both outcomes after accounting for digital infrastructure?
+4. **RQ4 (District-Level Heterogeneity and Spatial Diagnostics):** Across West Java's 27 districts/cities, what proportion of latent district variance changes after adding observed covariates (PCV), what residual heterogeneity persists (ICC and MOR), and do estimated district random intercepts exhibit global spatial autocorrelation across alternative spatial weight matrices?
+
+## 2. Data and Methods
+
+### 2.1 Data Source, Wave Selection, and Analytic Tracks
+
+Data were drawn from four consecutive March waves (2020–2023) of the *Survei Sosial Ekonomi Nasional* (SUSENAS) conducted by Statistics Indonesia [@bps2023susenas] across all 27 districts/cities of West Java. Because SUSENAS is an annual repeated cross-sectional survey rather than a longitudinal student panel, year-to-year comparisons reflect population-level proportion changes across independent samples rather than within-student skill retention or decay.
+
+Three considerations govern wave selection. First, March 2020 fieldwork overlapped with the onset of Indonesian pandemic school closures; therefore, 2020 serves as an early-pandemic transition baseline rather than a clean pre-pandemic counterfactual. Second, BPS introduced both structured ICT learning (R812) and school ownership sector (R611) in March 2022. Third, to retain four-wave temporal depth without sacrificing post-pandemic covariate detail, we constructed two analytic tracks (@tbl-tracks). Raw household (KOR Rumah Tangga), consumption (Modul KP 4.3), and individual (KOR Individu) modules were linked losslessly 1:1 per wave (102,538 households; zero unmatched students), yielding 29,802 active secondary students (28,556 formal; 1,246 non-formal/special). The primary analysis restricts to formal secondary tracks (SMP/MTs, SMA/MA, SMK/MAK) to maintain school-system comparability; non-formal (Paket B/C, SPM/PDF) and special-education (SMPLB/SMLB) students are excluded from main models and re-included in sensitivity analysis S3. Because data represent West Java only, results provide sub-national evidence informing national policy discourse rather than national Indonesian estimates.
+
+| Feature | Track A (2020–2023) | Track B (2022–2023) |
+| :--- | :--- | :--- |
+| Survey waves | March 2020, 2021, 2022, 2023 | March 2022, 2023 |
+| Formal sample (*N*) | 28,556 (7,410; 7,083; 6,982; 7,081) | 14,063 (6,982; 7,081) |
+| Inclusive S3 sample (*N*) | 29,802 (adds 1,246 non-formal/SLB) | 14,507 (adds 444 non-formal/SLB) |
+| Primary outcome(s) | Y1: R811_B (2020–21) / R811_H (2022–23) | Y1: Online learning (R811_H) and Y2: Structured ICT learning (R812) |
+| Supplementary outcome | — | R811_K: Digital content creation (mechanism check) |
+| School sector (R611) | Unavailable in 2020–2021 | Available (Negeri vs. Swasta) |
+| Primary analytical role | Four-wave infrastructure associations & period-split check | Side-by-side comparison of Y1 vs. Y2 on the same analytic sample definition |
+
+: Comparison of Analytic Tracks A and B in SUSENAS West Java (March 2020–2023). {#tbl-tracks}
+
+### 2.2 Variable Crosswalk and Questionnaire Wording Shifts
+
+Inspection of the official BPS SUSENAS questionnaires (VSEN20.K, VSEN21.K, VSEN22.K, and VSEN23.K) identified two critical wording shifts directly governing longitudinal interpretation (@tbl-crosswalk).
+
+1. **R812 Construct Definition (Structured ICT Learning Participation):** Beginning in March 2022, BPS asked all household members aged 5+ (including non-internet users via skip logic R808 = 5 → 812): *"Has (name) ever studied ICT, such as computer learning, etc.?"* (2022) and *"Is/has (name) currently or ever studied ICT, such as computer learning, etc.?"* (2023). The official BPS footnote restricts affirmative responses strictly to formal (in-school) or non-formal (curriculum-based course) ICT learning, explicitly excluding self-taught learning—citing office applications (MS Word, MS Excel), programming, and robotics [@bps2023susenas]. Because the 2023 phrasing broadened coverage (*currently or ever*), the observed −9.15 pp drop between 2022 and 2023 cannot be attributed to wording narrowing.
+2. **Y1 Wording Shift (R811_B → R811_H):** In 2020–2021, R811_B captured internet use for *"obtaining information for the learning process"* (*mendapatkan informasi untuk proses pembelajaran*), whereas 2022–2023 replaced it with R811_H for *"online learning"* (*pembelajaran online*). Because the questionnaire wording changed in 2022, the full 2020–2023 series cannot be interpreted as a single strictly comparable measure of online learning. Accordingly, we present 2020–2021 as learning-related internet use, 2022–2023 as consistently worded online learning, and conduct a period-split sensitivity check comparing infrastructure associations across both wording regimes.
+
+| Variable Group | Harmonized Name | 2020 | 2021 | 2022 | 2023 | Key Shift / Coding & Missingness |
+| :--- | :--- | :---: | :---: | :---: | :---: | :--- |
+| Linking Key | hh_key / art_key | RENUM/R401 | RENUM/R401 | URUT/R401 | URUT/R401 | Lossless 1:1 merge per wave (0 unmatched). |
+| Survey Strata | strata_code | STRATA | STRATA | STRATA | R102×10+R105 | 47 strata/wave; 1:1 bijective equivalence verified. |
+| PSU / Weight | psu_wi1 / weind | WI1/WEIND | WI1/WEIND | WI1/WEIND | WI1/WEIND | Carle (2009) Method A (weind_norm_kab); 0 missing. |
+| Outcome Y1 | online_learning | R811_B | R811_B | R811_H | R811_H | Wording shift 2021→2022: learning info → online learning. Non-users coded 0. |
+| Outcome Y2 | structured_ict_learning | — | — | R812 | R812 | Broadened 2022→2023 (*ever* → *currently/ever*); formal/non-formal only; skip R808=5→812. |
+| Mechanism | digital_content_creation | — | — | R811_K | R811_K | Cloud storage, online docs/sheets/slides. Supp. Track B check. |
+| Device Tier | device_tier | R801/2,807,809 | R801/2,807,809 | R801/2,807,809 | R801/2,807,809 | PC_Laptop_Tablet > HP_Only (ref) > None; 0 missing. |
+| Connectivity | internet_at_home / school | R810_A / D | R810_A / D | R810_A / D | R810_A / D | Non-users coded 0. R810_D tested only in S4. |
+| School Tier | attending / school_tier | R612 / R613 | R612 / R613 | R610 / R612 | R610 / R612 | Codes shifted +1/+2 in 2022 (SPM/PDF insertion). |
+| School Sector | school_sector | — | — | R611 | R611 | 1 = Negeri (Public, ref), 2 = Swasta (Private). |
+| Social Assist. | has_kip / has_pip | R616 / R617 | R616 / R617 | R616 / R617 | R615 / R616 | R615 = internet quota subsidy (2022 only); removed 2023. |
+| HH SES | exp_quintile_f / krt_edu_cat | KAPITA/R613–15 | KAPITA/R613–15 | KAPITA/R612–14 | KAPITA/R612–14 | Within-wave weighted quintiles; 5-level head edu (0 missing). |
+
+: Official BPS SUSENAS 2020–2023 Variable Crosswalk, Questionnaire Shifts, and Harmonization Rules. {#tbl-crosswalk}
+
+### 2.3 Measures
+
+Digital infrastructure comprises device_tier—mutually exclusive categories of HP_Only (mobile phone use/ownership without computer access; reference category), PC_Laptop_Tablet (desktop PC, laptop, or tablet use), and None (no phone or computer)—alongside binary indicators for internet_at_home (R810_A) and, in sensitivity check S4, internet_at_school (R810_D). Crucially, R807 records computer or tablet *use* across any location (including school computer laboratories) rather than strictly household ownership; thus, its association with R812 reflects joint computer-use and structured-ICT alignment rather than a one-way household-ownership effect. Furthermore, internet_at_home (R810_A) and online_learning (R811_B/H) share the R808 internet-use skip gate (non-users coded 0), whereas R812 is asked of all students regardless of internet use (skip R808 = 5 → 812); this shared skip structure mechanically contributes to the larger internet_at_home odds ratio for online learning relative to R812, so estimates represent population-level conditional association profiles across all formal secondary students. Socioeconomic and household controls include survey-weighted monthly per-capita household expenditure (KAPITA) quintiles (Q1 poorest [ref] to Q5 richest; centered linear score exp_quintile_c = exp_quintile − 3), harmonized five-category household head education (krt_edu_cat, ref Primary_SD), female household head (krt_female), centered household size (hh_size_c = hh_size − 4), and social protection receipt (has_kip, has_pip). Student and school-level attributes (Level 1) include centered age (age_c = age − 15), gender (female), school tier (Junior_Secondary [SMP/MTs, ref], Senior_General [SMA/MA], Senior_Vocational [SMK/MAK]), and, in Track B, school sector (Negeri [ref] vs. Swasta). Geographic and wave controls capture urban residence (r105_urban), municipality status (Kota vs. Kabupaten [ref]), and survey wave indicators.
+
+### 2.4 Complex-Survey Two-Level Modeling, Spatial Diagnostics, and Margin Estimation
+
+Because SUSENAS contains no school identifier, this is strictly a two-level model (students nested within 27 districts/cities), with school_tier and school_sector modeled as Level-1 individual educational attributes. A structural household audit further showed that 90.20% of sampled formal-student households contained only one secondary student (only 9.80% contained ≥ 2), making a household random intercept prone to singular covariance fits; district cluster sizes ranged from *n* = 585 to 1,512 (median = 995).
+
+Survey weights adjust for unequal selection probabilities and non-response [@lumley2010; @pfeffermann1998; @asparouhov2006]. Following @rabehesketh2006 and @carle2009, we paired two complementary estimators targeting distinct inferential estimands:
+
+1. **Cluster-specific two-level logistic models** estimated via penalized REML in R (`mgcv::gam` with `s(kode_bps, bs = "re")`) [@wood2011] and checked for numerical stability against marginal MLE via 15-point Adaptive Gauss-Hermite Quadrature (AGHQ-15) in Python [@pinheiro1995]. Level-1 individual weights (weind) were scaled within each wave–district cell to the cluster sample size (Carle Method A, weind_norm_kab, cell mean = 1.0). Because raw SUSENAS weights vary across districts and waves (max/min ratio = 1,006.9–2,693.5), unscaled weights can distort Level-2 variance components; cluster-scaling preserves equal per-student average weight within clusters while preventing artificial inflation of between-district variance, estimating conditional cluster-specific log-odds. Note that REML and AGHQ-15 use distinct numerical approximations and yield slightly different variance-component shrinkage, so their comparison serves as a cross-estimator stability check rather than a claim of identical inferential procedures.
+2. **Population-average complex-survey GLMs** (`survey::svyglm`) incorporating full Taylor-linearized variance across 47 strata and 2,385–2,415 primary sampling units per wave (lonely.psu = "adjust"; pooled Track A Kish DEFF = 1.660, effective *N* = 17,199.2) [@lumley2010], estimating marginal population-level associations directly. Because the two-level logistic model and survey::svyglm differ in their target estimands (cluster-specific vs. population-average), survey-weight implementation, and variance-estimation approaches (random-intercept clustering vs. Taylor-linearized strata and PSUs), comparing both models evaluates inferential sensitivity across modeling frameworks rather than validating one estimator against the other.
+
+Between-district variance was summarized using latent-scale ICC ($\tau^2 / (\tau^2 + \pi^2/3)$), Median Odds Ratio (MOR) [@larsen2005; @merlo2006], and Proportional Change in Variance (PCV), denoting proportional change in between-district variance after covariate adjustment rather than a causal share of district drivers. To express associations in probability space, we computed counterfactual G-computation marginal probabilities and Average Marginal Effects (AME) in percentage points (delta-method 95% CIs) strictly paired within each track (Track A M3/M4 for Track A; Track B M3 for Track B). Multicollinearity checks confirmed all main-effect VIFs < 5.0 (max VIF = 2.634; max adjusted GVIF = 2.123).
+
+To examine spatial structure, we computed Global Moran's I on the **estimated district random intercepts** ($\hat{u}_{0j}$, conditional modes from M3 REML) across all 27 districts/cities (9,999 Monte Carlo permutations, seed = 42). Because random intercepts undergo empirical Bayes shrinkage toward zero and *n* = 27 is small, we report the distribution and uncertainty (SD and median SE) of $\hat{u}_{0j}$ and test sensitivity across **three** row-standardized spatial weight matrices: (1) Queen contiguity, (2) *k*-nearest neighbors (*k* = 4), and (3) inverse centroid distance ($1/d_{ij}$). We also ran a Markov Random Field (MRF) sensitivity check (`mgcv::gam` with `bs = "mrf"`) to evaluate whether fixed-effect estimates remain stable under spatial smoothing. Finally, four robustness checks (S1 P99-winsorized weights, S2 ages 11–19, S3 including non-formal/SLB students, and S4 adding internet_at_school) and a rare-event stability audit for R811_K (digital content creation, 2022–2023) tested core conclusions.
+
+## 3. Results
+
+### 3.1 Post-Pandemic Patterns and Subgroup Disparities (RQ1)
+
+@tbl-desc and @fig-q1-2 summarize survey-weighted population proportions across 2020–2023. Under the 2020–2021 R811_B indicator, learning-related internet use rose from 55.46% (*SE* = 0.97) in March 2020 to 81.05% (0.74) in March 2021. Under the narrower, consistently worded R811_H online learning indicator in 2022–2023, participation fell sharply by 31.24 percentage points (pp) from 66.04% (0.97) in 2022 to 34.80% (1.06) in 2023. Concurrently, structured ICT learning participation (R812, Track B) declined by 9.15 pp from 51.84% (1.06) in 2022 to 42.69% (1.16) in 2023, despite the broadened 2023 phrasing.
+
+| Indicator (Survey-Weighted) | 2020 (*n* = 7,410) | 2021 (*n* = 7,083) | 2022 (*n* = 6,982) | 2023 (*n* = 7,081) |
+| :--- | :---: | :---: | :---: | :---: |
+| Learning-related internet R811_B (%) | 55.46 (0.97) | 81.05 (0.74) | — | — |
+| Online learning R811_H (%) | — | — | 66.04 (0.97) | 34.80 (1.06) |
+| Structured ICT learning R812 (%) | — | — | 51.84 (1.06) | 42.69 (1.16) |
+| Urban residence (%) | 77.80 (0.50) | 79.36 (0.48) | 80.23 (0.49) | 81.89 (0.49) |
+| Device: PC / Laptop / Tablet (%) | 38.46 (0.99) | 22.24 (0.77) | 28.09 (0.90) | 29.96 (0.97) |
+| Device: HP-Only (%) | 54.72 (0.97) | 74.74 (0.79) | 68.54 (0.90) | 65.07 (0.99) |
+| Device: No HP/PC (%) | 6.83 (0.45) | 3.03 (0.33) | 3.37 (0.30) | 4.97 (0.41) |
+| Internet at home (R810_A, %) | 84.94 (0.61) | 92.70 (0.50) | 90.08 (0.56) | 89.18 (0.64) |
+| Internet at school (R810_D, %) | 50.01 (0.94) | 25.90 (0.93) | 51.34 (1.02) | 54.46 (1.06) |
+| Private school sector (R611, %) | — | — | 40.59 (0.94) | 39.51 (0.98) |
+| Weighted student population | 3,960,367 | 4,011,053 | 4,001,461 | 4,144,738 |
+
+: Survey-Weighted Descriptive Statistics for Formal Secondary Students in West Java (2020–2023). {#tbl-desc}
+
+*Note:* Taylor-linearized weighted percentages and standard errors (parentheses). R811_B (2020–2021) and R811_H (2022–2023) are presented separately to reflect the 2022 questionnaire wording change.
+
+Device mix shifted substantially during school closures: while home internet rose to 92.70% in 2021, PC/Laptop/Tablet use dropped from 38.46% (2020) to 22.24% (2021) as HP-Only reliance climbed to 74.74%, recovering only partially to 29.96% in 2023. Simultaneously, Track B joint-outcome quadrants shifted sharply (@fig-q1-2, Panel e): students reporting both outcomes (OL=1 & R812=1) dropped from 37.39% (2022) to 16.91% (2023), while those reporting neither (OL=0 & R812=0) doubled from 19.51% to 39.42%. Raw subgroup gaps widened for structured ICT learning (R812): the Q5 vs. Q1 expenditure gap expanded from +18.58 pp (2022) to +26.87 pp (2023; 57.06% vs. 30.19%, *p* < 0.001), and the PC/Laptop/Tablet vs. HP-Only gap widened from +30.06 pp to +33.43 pp (67.08% vs. 33.65%, *p* < 0.001).
+
+![Spatio-Temporal Evolution of Learning-Related Internet Use (R811_B, Panels a–b), Online Learning (R811_H, Panels c–d), and Post-Reopening Dual Non-Participation Slopegraph (Track B, Panel e).](figures/r_q1_fig2_spatiotemporal_and_slope.png){#fig-q1-2 width="98%"}
+
+### 3.2 Digital Infrastructure Divergence: Track A Period Audit and Track B Parallel Models (RQ2)
+
+@tbl-tracka summarizes the sequential two-level models for Track A (*N* = 28,556; reported cross-implementation M3 coefficient-parity check: max $|\Delta\beta| = 0.000000$). In M3, home internet access showed the largest positive association (*OR* = 4.88 [4.38, 5.45]\*\*\*; Track A M3 SurveyGLM *OR* = 5.00 [4.22, 5.93]\*\*\*, **Track A pooled AME = +31.99 pp** [28.85, 35.13]), while PC/Laptop/Tablet access associated with higher odds relative to HP-Only (*OR* = 1.66 [1.56, 1.77]\*\*\*; **Track A pooled AME = +9.79 pp** [7.95, 11.64]) and having no device associated with sharply lower odds (*OR* = 0.17 [0.14, 0.22]\*\*\*; **AME = −31.21 pp** [−36.54, −25.88]). Period-split checks confirmed that infrastructure directions held under both questionnaire regimes, though associations were stronger under R811_B in 2020–2021 (*n* = 14,493; internet *OR* = 8.42 [6.81, 10.41], PC *OR* = 2.18 [1.87, 2.53]) than under R811_H in 2022–2023 (*n* = 14,063; internet *OR* = 2.98 [2.34, 3.80], PC *OR* = 1.38 [1.21, 1.58]). Because pooled Track A Wave 2022/2023 main effects and PC × Wave 2022/2023 interactions confound behavioral change with the 2022 R811_B → R811_H wording break, the period-split SurveyGLM estimates provide the regime-specific reference. In M4, the conditional main-effect *OR* = 2.39 for PC/Laptop/Tablet applies specifically to the **2020 reference wave**, while negative interaction terms in 2021 (*OR* = 0.71), 2022 (*OR* = 0.54), and 2023 (*OR* = 0.57) reflect relative attenuation across waves; across every wave, however, Track A G-computation predicted probabilities (@fig-q1-4, Panel a) remained higher for PC/Laptop/Tablet than HP-Only (68.68% vs. 51.12% in 2020; 87.14% vs. 79.21% in 2021; 71.38% vs. 64.81% in 2022; 40.54% vs. 33.33% in 2023).
+
+| Predictor / Statistic | M1 Student | M2 +Device/SES | M3 +Context/Wave | M4 +Interactions | M4 SurveyGLM |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| Age (centered at 15) | 0.93 [0.91, 0.94]\*\*\* | 0.88 [0.87, 0.90]\*\*\* | 0.91 [0.89, 0.93]\*\*\* | 0.91 [0.89, 0.93]\*\*\* | 0.91 [0.88, 0.94]\*\*\* |
+| Female (ref: Male) | 1.12 [1.07, 1.18]\*\*\* | 1.07 [1.02, 1.13]\*\* | 1.08 [1.03, 1.14]\*\* | 1.09 [1.03, 1.15]\*\* | 1.08 [1.01, 1.16]\* |
+| SMA/MA (ref: SMP/MTs) | 1.51 [1.39, 1.64]\*\*\* | 1.36 [1.25, 1.48]\*\*\* | 1.20 [1.09, 1.31]\*\*\* | 1.19 [1.09, 1.31]\*\*\* | 1.17 [1.03, 1.32]\* |
+| SMK/MAK (ref: SMP/MTs) | 1.64 [1.50, 1.80]\*\*\* | 1.48 [1.34, 1.62]\*\*\* | 1.36 [1.23, 1.50]\*\*\* | 1.35 [1.22, 1.49]\*\*\* | 1.35 [1.18, 1.54]\*\*\* |
+| Device: None (ref: HP-Only) | — | 0.17 [0.14, 0.22]\*\*\* | 0.17 [0.14, 0.22]\*\*\* | 0.18 [0.14, 0.22]\*\*\* | 0.20 [0.15, 0.28]\*\*\* |
+| Device: PC/Laptop/Tablet | — | 1.40 [1.32, 1.49]\*\*\* | 1.66 [1.56, 1.77]\*\*\* | 2.39 [2.14, 2.67]\*\*\* | 2.23 [1.89, 2.64]\*\*\* |
+| Internet at home (R810_A) | — | 4.52 [4.08, 5.01]\*\*\* | 4.88 [4.38, 5.45]\*\*\* | 4.89 [4.38, 5.46]\*\*\* | 4.99 [4.22, 5.90]\*\*\* |
+| Expenditure Q5 (ref: Q1) | — | 1.23 [1.11, 1.36]\*\*\* | 1.34 [1.20, 1.49]\*\*\* | 1.29 [1.02, 1.64]\* | 1.29 [0.94, 1.75] |
+| Urban residence (ref: Rural) | — | — | 1.11 [1.03, 1.20]\*\* | 1.11 [1.03, 1.21]\*\* | 1.16 [1.05, 1.29]\*\* |
+| Kota (ref: Kabupaten) | — | — | 1.42 [1.24, 1.63]\*\*\* | 1.43 [1.25, 1.64]\*\*\* | 1.42 [1.26, 1.60]\*\*\* |
+| Wave 2021 (ref: 2020) | — | — | 3.65 [3.36, 3.97]\*\*\* | 4.16 [3.75, 4.61]\*\*\* | 4.02 [3.45, 4.68]\*\*\* |
+| Wave 2022 (ref: 2020) | — | — | 1.50 [1.39, 1.61]\*\*\* | 1.86 [1.70, 2.05]\*\*\* | 1.87 [1.61, 2.16]\*\*\* |
+| Wave 2023 (ref: 2020) | — | — | 0.37 [0.34, 0.39]\*\*\* | 0.45 [0.41, 0.49]\*\*\* | 0.45 [0.39, 0.53]\*\*\* |
+| PC/Laptop × Wave 2021 | — | — | — | 0.71 [0.57, 0.89]\*\* | 0.83 [0.62, 1.13] |
+| PC/Laptop × Wave 2022 | — | — | — | 0.54 [0.45, 0.63]\*\*\* | 0.62 [0.49, 0.80]\*\*\* |
+| PC/Laptop × Wave 2023 | — | — | — | 0.57 [0.48, 0.66]\*\*\* | 0.62 [0.48, 0.79]\*\*\* |
+| Random variance $\tau^2$ | 0.0594 | 0.0416 | 0.0213 | 0.0220 | — |
+| ICC / MOR | 0.0177 / 1.262 | 0.0125 / 1.215 | 0.0064 / 1.149 | 0.0066 / 1.152 | — |
+| PCV vs. Null (%) | 6.8% | 34.7% | 66.6% | 65.4% | — |
+| Conditional ROC-AUC | 0.588 | 0.659 | 0.774 | 0.774 | — |
+
+: Two-Level Logistic Regression Odds Ratios (95% CI) for Track A (R811_B / R811_H, *N* = 28,556, 2020–2023). {#tbl-tracka}
+
+*Note:* Source: r_table2_apa_track_a.csv (M0_Null: $\tau^2 = 0.0637$, ICC = 0.0190, MOR = 1.272). Models adjust for KIP, PIP, household head education, female household head, and household size. In M4, main-effect ORs for Wave and PC/Laptop/Tablet reflect conditional effects at the 2020/HP-Only reference; Wave 2022/2023 main effects and PC × Wave 2022/2023 interactions confound behavioral change with the 2022 R811_B → R811_H wording break, so period-split SurveyGLM estimates serve as the regime-specific reference. \* *p* < 0.05, \*\* *p* < 0.01, \*\*\* *p* < 0.001.
+
+Parallel estimation on the **same analytic sample definition** in Track B (2022–2023 repeated cross-sections, *N* = 14,063; @tbl-trackb; @fig-q1-3) confirms sharply divergent infrastructure associations. In Track B probability space (@fig-q1-4, Panels b–c; Python vs. R parity max $|\Delta| = 0.0000$ pp), structured ICT learning (R812) associated strongly with PC/Laptop/Tablet access (*OR* = 3.14 [2.87, 3.43]\*\*\*; predicted probability 66.6% [64.0, 69.3] vs. 40.1% [38.3, 41.9] for HP-Only; **AME = +26.5 pp** [23.5, 29.6]), whereas home internet (*OR* = 1.23 [1.07, 1.42]\*\*) yielded a modest +5.1 pp difference (47.7% vs. 42.5% [0.8, 9.5]). Conversely, online learning (R811_H) associated strongly with home internet (*OR* = 2.85 [2.45, 3.32]\*\*\*; 52.0% vs. 29.7%; **AME = +22.3 pp** [17.7, 26.9]), whereas PC/Laptop/Tablet vs. HP-Only (*OR* = 1.35 [1.23, 1.47]\*\*\*) yielded +6.9 pp (55.9% vs. 49.0%), and having no device reduced online learning probability by −31.2 pp (17.7% vs. 49.0%).
+
+| Predictor / Statistic | Structured ICT (R812) GLMM | Structured ICT (R812) SurveyGLM | Online Learning (R811_H) GLMM | Online Learning (R811_H) SurveyGLM |
+| :--- | :---: | :---: | :---: | :---: |
+| Age (centered at 15) | 1.09 [1.06, 1.13]\*\*\* | 1.07 [1.03, 1.12]\*\* | 0.95 [0.92, 0.98]\*\*\* | 0.94 [0.90, 0.98]\*\* |
+| Female (ref: Male) | 1.11 [1.03, 1.19]\*\* | 1.10 [1.00, 1.21]\* | 1.09 [1.02, 1.18]\* | 1.08 [0.98, 1.20] |
+| SMA/MA (ref: SMP/MTs) | 1.21 [1.08, 1.37]\*\* | 1.29 [1.10, 1.51]\*\* | 1.06 [0.93, 1.19] | 1.08 [0.91, 1.28] |
+| SMK/MAK (ref: SMP/MTs) | 1.38 [1.21, 1.58]\*\*\* | 1.45 [1.21, 1.75]\*\*\* | 1.13 [0.99, 1.30] | 1.17 [0.97, 1.41] |
+| Private sector (ref: Public) | 1.04 [0.96, 1.13] | 1.02 [0.91, 1.14] | 1.07 [0.99, 1.16] | 1.08 [0.96, 1.21] |
+| Device: None (ref: HP-Only) | 0.49 [0.38, 0.63]\*\*\* | 0.48 [0.34, 0.66]\*\*\* | 0.15 [0.11, 0.22]\*\*\* | 0.18 [0.11, 0.32]\*\*\* |
+| Device: PC/Laptop/Tablet | **3.14 [2.87, 3.43]\*\*\*** | **3.14 [2.73, 3.61]\*\*\*** | 1.35 [1.23, 1.47]\*\*\* | 1.38 [1.21, 1.58]\*\*\* |
+| Internet at home (R810_A) | 1.23 [1.07, 1.42]\*\* | 1.27 [1.04, 1.55]\* | **2.85 [2.45, 3.32]\*\*\*** | **2.97 [2.33, 3.79]\*\*\*** |
+| Expenditure Q4 / Q5 (ref: Q1) | 1.47\*\*\* / 1.35\*\*\* | 1.48\*\*\* / 1.21 | 1.22\*\* / 1.36\*\*\* | 1.20\* / 1.26\* |
+| Urban residence (ref: Rural) | 0.98 [0.88, 1.09] | 0.97 [0.84, 1.13] | 1.18 [1.06, 1.31]\*\* | 1.27 [1.10, 1.46]\*\* |
+| Kota (ref: Kabupaten) | 1.38 [1.00, 1.90]\* | 1.49 [1.26, 1.76]\*\*\* | 1.38 [1.11, 1.72]\*\* | 1.32 [1.13, 1.55]\*\*\* |
+| Wave 2023 (ref: 2022) | 0.65 [0.60, 0.69]\*\*\* | 0.65 [0.57, 0.74]\*\*\* | 0.25 [0.24, 0.27]\*\*\* | 0.25 [0.22, 0.29]\*\*\* |
+| Random variance $\tau^2$ | 0.1474 | — | 0.0613 | — |
+| ICC / MOR | 0.0429 / 1.442 | — | 0.0183 / 1.266 | — |
+| PCV vs. Null (%) | 26.0% | — | 27.4% | — |
+| Conditional ROC-AUC | 0.725 | — | 0.735 | — |
+
+: Parallel Two-Level (M3) and Population-Average (SurveyGLM) Models in Track B (*N* = 14,063, 2022–2023). {#tbl-trackb}
+
+*Note:* Source: r_table3_apa_track_b.csv. Null models: structured ICT R812 $\tau^2 = 0.1992$, ICC = 0.0571, MOR = 1.531; online learning $\tau^2 = 0.0844$, ICC = 0.0250, MOR = 1.319. Python AGHQ-15 M3 yielded consistent directional patterns (ICC = 0.0394, PCV = 29.6% for R812; ICC = 0.0166, PCV = 31.4% for online learning).
+
+![Divergent Multilevel Associated Factors: Structured ICT Learning (R812) vs. Online Learning (R811_H) in Track B (*N* = 14,063).](figures/r_q1_fig3_dual_forest_plot.png){#fig-q1-3 width="98%"}
+
+![Counterfactual G-Computation Marginal Probabilities Across Track A (2020–2023, Panel a) and Track B (2022–2023, Panels b–c).](figures/r_q1_fig4_predicted_margins_combined.png){#fig-q1-4 width="98%"}
+
+### 3.3 Socioeconomic and Educational Stratification (RQ3)
+
+After adjusting for devices and household covariates in Track B, higher expenditure quintiles (Q4–Q5 vs. Q1) remained positively associated with both outcomes in GLMM (R812: *OR* = 1.47\*\*\* / 1.35\*\*\*; online learning: *OR* = 1.22\*\* / 1.36\*\*\*). Illustrating inferential sensitivity across modeling frameworks (differences in estimands, survey-weight implementation, and variance estimation), Expenditure Q5 for R812 (*OR* = 1.21) and Female for R811_H (*OR* = 1.08) were not statistically significant in SurveyGLM, whereas Q4 for R812 (*OR* = 1.48\*\*\*) and Q4–Q5 for R811_H (*OR* = 1.20\* / 1.26\*) remained statistically significant. Household size associated negatively with home-based online learning (Track A *OR* = 0.93 [0.91, 0.96]\*\*\*; Track B *OR* = 0.92 [0.89, 0.95]\*\*\*) but showed no statistically significant association with structured ICT learning (*OR* = 0.98 [0.95, 1.01]). Enrollment in vocational secondary (SMK/MAK) and general senior secondary (SMA/MA) schools associated positively with structured ICT learning relative to SMP/MTs (SMK/MAK *OR* = 1.38 [1.21, 1.58]\*\*\*, AME = +8.3 pp [4.1, 12.4]; SMA/MA *OR* = 1.21 [1.08, 1.37]\*\*, AME = +5.6 pp [2.1, 9.1]), though raw SMK/MAK prevalence declined from 66.10% (2022) to 48.77% (2023; −17.33 pp).
+
+Crucially, private versus public school sector (R611) showed no statistically significant independent association after adjustment for household SES and devices—neither for structured ICT learning (*OR* = 1.04 [0.96, 1.13], AME = +0.46 pp [−1.95, 2.87]) nor for online learning (*OR* = 1.07 [0.99, 1.16], AME = +1.57 pp [−0.87, 4.01]). This null association does not imply equal school quality or instructional effectiveness across sectors; rather, raw private-school differences (54.79% vs. 49.82% in 2022) attenuated once student socioeconomic and device composition were held constant. Urban–rural residence likewise attenuated to non-significance for R812 (*OR* = 0.98 [0.88, 1.09]) once municipality status (Kota *OR* = 1.38), device tier, and SES were controlled.
+
+### 3.4 District-Level Heterogeneity and Spatial Autocorrelation (RQ4)
+
+District-level variation differed sharply between outcomes (@fig-q1-5; @fig-q1-6). For Track A online learning, null variance (ICC = 0.0190) fell by PCV = 66.6% after adding observed covariates (ICC = 0.0064, MOR = 1.149). For Track B structured ICT learning (R812), null variance was substantially larger (ICC = 0.0571, MOR = 1.531) and changed by only PCV = 26.0% (M3 ICC = 0.0429, MOR = 1.442), leaving roughly 74% of latent between-district variance unexplained by observed covariates. Raw 2023 district R812 rates spanned 53.58 pp (KOTA SUKABUMI 75.39% vs. KABUPATEN KARAWANG 21.81%), with 23/27 districts declining and only four increasing (SUMEDANG +12.26 pp, KOTA BOGOR +10.99 pp, KOTA SUKABUMI +5.36 pp, MAJALENGKA +3.82 pp).
+
+![District-Level Heterogeneity and Spatial Autocorrelation Diagnostics Across 27 West Java Districts/Cities (2022–2023, Panels a–d).](figures/r_q1_fig5_spatial_diagnostics_moran.png){#fig-q1-5 width="98%"}
+
+![Bivariate Spatial Coupling Between PC/Laptop Access and Structured ICT Learning (R812) Across 27 West Java Districts/Cities (2023, dynamic Pearson *r* = 0.75).](figures/r_q1_fig6_bivariate_pc_r812.png){#fig-q1-6 width="98%"}
+
+Multi-matrix Global Moran's I tests on the **estimated district random intercepts** ($\hat{u}_{0j}$) (@tbl-supp) revealed exploratory district-level spatial heterogeneity while accounting for estimation uncertainty ($\hat{u}_{0j}$ SD = 0.127–0.363, median SE = 0.075–0.134 across *n* = 27 districts):
+
+- **Online learning estimated district random intercepts:** Significant positive global spatial autocorrelation appeared in Track B across all three weight matrices (Queen *I* = 0.4624, *p* = 0.0006; *k*-NN *k*=4 *I* = 0.3966, *p* = 0.0016; inverse-distance *I* = 0.1542, *p* = 0.0011). In Track A, however, Moran's I was weight-matrix sensitive: significant under Queen (*I* = 0.2774, *p* = 0.0219) and *k*-NN (*I* = 0.2657, *p* = 0.0142), but borderline/non-significant under inverse-distance (*I* = 0.0614, *p* = 0.0587).
+- **Structured ICT learning (R812) estimated district random intercepts:** **No statistically significant evidence of global spatial autocorrelation was detected** under any spatial weights specification (Queen *I* = 0.0951, *p* = 0.3196; *k*-NN *k*=4 *I* = −0.0632, *p* = 0.8411; inverse-distance *I* = −0.0570, *p* = 0.7091; raw 2023 prevalence Queen *I* = 0.0041, *p* = 0.7493). Given *n* = 27 shrunken estimates with substantial estimation uncertainty (median SE = 0.134), this null result reflects no detectable global spatial autocorrelation under limited statistical power rather than definitive proof of spatial randomness.
+
+### 3.5 Sensitivity Analyses, Spatial MRF Check, and R811_K Stability Audit
+
+@tbl-supp consolidates all robustness checks. Across S1 (P99-trimmed weights), S2 (ages 11–19), and S3 (including 1,246 non-formal/SLB students in Track A; 444 in Track B), core inferences remained stable: PC/Laptop/Tablet ORs stayed between 1.60–1.79 (Track A) and 3.14–3.27 (Track B R812). Adding internet_at_school (R810_D) in S4 yielded positive associations with both online learning (*OR* = 2.31 [2.18, 2.46]\*\*\* Track A; *OR* = 2.08 [1.92, 2.25]\*\*\* Track B) and structured ICT learning (*OR* = 1.40 [1.30, 1.51]\*\*\*), while PC/Laptop/Tablet access remained positively associated (*OR* = 2.97). Under the spatial MRF sensitivity check (mgcv::gam with bs = "mrf"), fixed-effect ORs shifted by less than 0.6% for core predictors (max shift −2.91% on Kota), indicating that fixed-effect estimates are relatively stable against spatial smoothing (without establishing that unobserved spatial processes are fully specified).
+
+Finally, the supplementary **R811_K (digital content creation) audit** (*N* = 14,063; 523 total unweighted events: 142/6,982 in 2022 and 381/7,081 in 2023) tested rare-event and sparse-cell stability. Because the device-less (None) group had only 1 event in 2022 (0.40%) and 0 events in 2023 (0.00%), we re-estimated M3 excluding the sparse None cell (*n* = 13,486, 522 events) and on 2023 device users alone (*n* = 6,752, 381 events). The positive association of PC/Laptop/Tablet vs. HP-Only remained robust across all specifications: full sample *OR* = 1.82 [1.36, 2.43]\*\*\*, excluding None *OR* = 1.84 [1.38, 2.46]\*\*\*, and 2023-only *OR* = 2.21 [1.56, 3.14]\*\*\*.
+
+| Diagnostic / Check | Target / Specification | Key Statistic (9,999 Perms / SurveyGLM) | Substantive Finding |
+| :--- | :--- | :--- | :--- |
+| Moran's I on $\hat{u}_{0j}$ (Queen / kNN-4 / InvDist) | Track A M3 ($\hat{u}_{0j}$ SD = 0.127, med. SE = 0.075) | *I* = 0.277 (*p* = 0.022) / 0.266 (*p* = 0.014) / 0.061 (*p* = 0.059) | Positive spatial clustering (contiguity/kNN) |
+| Moran's I on $\hat{u}_{0j}$ (Queen / kNN-4 / InvDist) | Track B M3 OL ($\hat{u}_{0j}$ SD = 0.224, med. SE = 0.111) | *I* = 0.462 (*p* < 0.001) / 0.397 (*p* = 0.002) / 0.154 (*p* = 0.001) | Consistent positive spatial autocorrelation |
+| Moran's I on $\hat{u}_{0j}$ (Queen / kNN-4 / InvDist) | Track B M3 R812 ($\hat{u}_{0j}$ SD = 0.363, med. SE = 0.134) | *I* = 0.095 (*p* = 0.320) / −0.063 (*p* = 0.841) / −0.057 (*p* = 0.709) | No significant global spatial autocorrelation |
+| MRF Spatial Sensitivity (mgcv) | All 3 M3 models | Max core $|\Delta\text{OR}| < 0.6\%$ (Kota −2.91%) | Fixed effects stable under spatial smoothing |
+| S1–S3 Robustness (Trim / Age / Non-formal) | Track A / Track B R812 PC | *OR* = 1.60–1.79 / 3.14–3.27 | Core device associations stable |
+| S4 School Internet (R810_D) | Track A / Track B R812 | *OR* = 2.31\*\*\* / 1.40\*\*\* (PC = 2.97) | Institutional access positively associated |
+| Supp. R811_K Stability | Full / Excl. None / 2023-only | PC *OR* = 1.82\*\*\* / 1.84\*\*\* / 2.21\*\*\* | Stable across sparse-cell exclusions |
+
+: Summary of Multi-Matrix Spatial Diagnostics, Sensitivity Analyses (S1–S4), and R811_K Stability Audit. {#tbl-supp}
+
+## 4. Discussion
+
+### 4.1 Multidimensional Digital Access and Post-Pandemic Divergence
+
+The central contribution of this study is demonstrating empirically that digital access is not a single unidimensional construct: the digital infrastructure supporting emergency remote attendance differs fundamentally from the infrastructure supporting formal ICT study and productive digital tasks. Under consistent R811_H wording in 2022–2023, online learning fell sharply alongside a 9.15 pp drop in structured ICT learning (R812)—even though the 2023 R812 wording broadened—doubling the share of students reporting neither activity (19.51% to 39.42%). Parallel Track B estimates align with this divergence: home internet connectivity shows the largest conditional association with online learning, whereas PC, laptop, or tablet use shows the largest conditional association with structured ICT learning and digital content creation.
+
+To keep inference transparent, we distinguish three analytical layers:
+
+- **Empirical findings:** Access to a PC, laptop, or tablet associates positively with both structured ICT learning (R812) and digital content creation (R811_K) relative to smartphone-only access, whereas home internet shows the largest conditional association with online learning participation.
+- **Theoretical interpretation:** Consistent with material-access theory [@vandeur2019; @pearce2013; @gonzales2016] and @napoli2014's critique of mobile-only access, computers and tablets may provide more conducive environments—via larger screens, physical keyboards, and desktop software—for curriculum-based ICT tasks (office suites, programming, robotics) and online document production.
+- **Untested mechanisms:** SUSENAS does not directly measure software types used, duration of engagement, instructional quality, or specific classroom ICT tasks; therefore, this affordance explanation remains a theoretical hypothesis rather than a directly tested mechanism, and observed associations may reflect household wealth, school resources, or student selection.
+
+Synchronized pandemic shifts in school internet (dropping from 50.01% in 2020 to 25.90% in 2021) and student computer use (38.46% to 22.24%) suggest that school closures curtailed routine access to campus computer laboratories, pushing families toward mobile-only access. Household crowding further differentiated home-based from school-mediated participation: larger household size associated negatively with online learning (consistent with sibling competition for shared devices and bandwidth [@goudeau2021]) but showed no significant association with structured ICT learning. Meanwhile, the sharp 2022–2023 decline in the broadened cumulative R812 item (−9.15 pp overall and −17.33 pp among SMK/MAK students) is an unexplained post-reopening drop that could reflect three untested rival hypotheses (none of which can be empirically adjudicated within SUSENAS microdata): (1) cohort turnover as incoming 2023 secondary cohorts had experienced 2020–2021 school-laboratory closures, (2) stricter 2023 field enforcement of BPS's *"exclude self-taught learning"* instruction, and (3) questionnaire context effects following the sharp drop in R811_H online learning.
+
+### 4.2 Public–Private Attenuation and Exploratory District-Level Spatial Heterogeneity
+
+Separating student composition from district-level variation clarifies where policy leverage resides. The non-significant private-versus-public coefficient in Track B does not indicate equal school quality; it indicates that the raw private-school difference attenuates to a statistically non-significant adjusted association after controlling for student socioeconomic status and device access. By contrast, positive sensitivity associations for school internet (S4) reinforce that campus digital infrastructure matters independently of school ownership.
+
+Multi-matrix Moran's I diagnostics on estimated district random intercepts highlight exploratory district-level spatial heterogeneity across West Java's 27 districts/cities. Track B online learning random intercepts exhibited consistent positive global spatial autocorrelation, whereas Track A clustering was weight-matrix sensitive (significant under Queen and *k*-NN, borderline under inverse-distance). For structured ICT learning (R812), no statistically significant global spatial autocorrelation was detected across any weight matrix despite substantial between-district variance (74% unexplained by observed covariates) and a 53.58 pp spread between Kota Sukabumi and Kabupaten Karawang; however, given *n* = 27 shrunken estimates, this null test reflects limited statistical power rather than proof of spatial randomness. Whether unobserved R812 variance reflects local school-laboratory provisioning or district education governance remains an unmeasured hypothesis because district-level administrative covariates were not modeled.
+
+### 4.3 Policy Implications and Alignment with SDG 4
+
+Translating these observational findings into policy requires separating evidence-grounded targeting from interventions requiring future impact evaluation. On targeting (SDG 4.4, 4.5, and 4.a), expanding home internet supports remote learning access, whereas equitable participation in structured ICT learning and digital content creation requires shifting beyond smartphone-centric connectivity toward computer provisioning—particularly school computer laboratories in general secondary schools (SMP/MTs, SMA/MA) and device support for lower-income households and lagging districts. However, hardware distribution alone cannot be assumed to raise objective digital competence (SDG 4.4.1); causal impact evaluations linking computer access, teacher informatics readiness, and curriculum fidelity to performance-based assessments remain essential. Because data end in March 2023, these findings do not evaluate post-2023 national digitalization programs.
+
+### 4.4 Limitations
+
+Six limitations constrain interpretation. First, R812 captures self-reported structured ICT learning participation (formal/non-formal, excluding self-taught learning) rather than objective digital competence [@siddiq2016; @aesaert2017], so findings cannot be equated with ICILS or SDG 4.4.1 proficiency. Second, R807 (PC/Laptop/Tablet) measures computer use across any location (including school laboratories) rather than strictly household ownership, while internet_at_home (R810_A) and online_learning (R811_B/H) share the R808 internet-use skip gate; consequently, infrastructure coefficients represent conditional association profiles rather than unconfounded causal effects. Third, the R811_B → R811_H wording change in 2022 prevents treating the full 2020–2023 series as a single strictly comparable online-learning construct. Fourth, repeated cross-sectional data cannot establish causality, rule out reverse causality, or track individual skill retention; school internet (R810_D) in S4 may also reflect school-attendance selection. Fifth, SUSENAS lacks school identifiers, precluding a three-level student–school–district model, and differences in significance between the two-level model and SurveyGLM reflect inferential sensitivity to estimand choice (cluster-specific vs. population-average), weight scaling, and variance-estimation structure (omitting stratum/PSU clustering in the two-level fit). Sixth, spatial diagnostics rely on 27 shrunken district random-intercept estimates without district-level administrative covariates (e.g., student-to-computer ratios or local budgets), and West Java findings cannot be generalized automatically as national Indonesian estimates.
+
+## 5. Conclusions
+
+Across formal secondary students in West Java, learning-related internet use (R811_B) surged from 2020 to 2021, whereas consistently worded online learning (R811_H) and structured ICT learning participation (R812) both contracted sharply between 2022 and 2023. Survey-weighted two-level models and population-average SurveyGLM estimates show that distinct infrastructures align with distinct learning profiles: home internet connectivity associates predominantly with online learning participation, whereas PC, laptop, or tablet use associates strongly with structured ICT learning and digital content creation. School ownership sector showed no independent association after socioeconomic and device adjustment, while estimated district random intercepts exhibited exploratory district-level spatial heterogeneity—positive global spatial autocorrelation for Track B online learning, weight-sensitive clustering in Track A, and no statistically significant global spatial autocorrelation for structured ICT learning. Within these sub-national observational boundaries, advancing equitable digital learning toward SDG 4.4 and 4.5 requires prioritizing school and household computer access, targeted support for lagging districts, and future performance-based competency assessments.
+
+## References
